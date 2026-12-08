@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<!--
+  ==========================================================================
+  LOFI GIRL — APP FICTIVE (projet pédagogique, non affilié à Lofi Girl)
+  ==========================================================================
+  COMMENT ÇA MARCHE ?
+  - Tout le CONTENU est ici, en HTML : chaque écran de l'app est une <section>.
+  - Le DESIGN est dans css/style.css.
+  - La NAVIGATION entre les écrans se fait SANS JavaScript :
+      chaque onglet est un lien <a href="#bureau">. Quand on clique dessus,
+      l'adresse devient "index.html#bureau" et le CSS affiche la section
+      qui a id="bureau" grâce au sélecteur :target (voir style.css, partie 3).
+  - Le JavaScript (js/app.js) ne sert qu'à ce que le HTML/CSS ne sait pas faire :
+      jouer la radio, faire tourner le minuteur Pomodoro, compter le panier.
+
+  ASTUCE : cherchez "ÉCRAN" dans ce fichier pour sauter d'un écran à l'autre.
+  ==========================================================================
+-->
+<html lang="fr">
+<head>
+  <!-- encodage des caractères (accents, emojis…) -->
+  <meta charset="utf-8">
+  <!-- indispensable sur mobile : la page prend la largeur réelle de l'écran -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- couleur de la barre du navigateur / du téléphone -->
+  <meta name="theme-color" content="#0c0b0b">
+  <!-- permettent d'installer la page comme une "vraie" app sur l'écran d'accueil -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lofi Girl">
+  <title>Lofi Girl — app fictive</title>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+
+  <!-- Polices : Bolota (titres) et Gopher (texte), comme lofigirl.com (voir style.css, partie 1).
+       Google Fonts sert de secours : Lilita One (titres) + Manrope (texte) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- Notre feuille de style -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <!--
+    #app = le "téléphone". Sur ordinateur, le CSS le dessine comme un
+    smartphone au centre de l'écran ; sur mobile il prend tout l'écran.
+  -->
+  <div id="app">
+
+    <!-- Tous les écrans sont dans <main>. Un seul est visible à la fois. -->
+    <main id="ecrans">
+
+      <!-- =====================================================
+           ÉCRAN 1 : ACCUEIL  (id="accueil" → lien href="#accueil")
+           ===================================================== -->
+      <section class="ecran" id="accueil" aria-label="Accueil">
+
+        <!-- Bandeau du haut avec le logo -->
+        <header class="entete">
+          <img class="logo" src="https://www.lofigirl.com/assets/images/logo.png" alt="Lofi Girl">
+          <!-- Le panier n'apparaît que sur l'écran Boutique -->
+        </header>
+
+        <!-- Grande image d'accroche ("hero") -->
+        <div class="hero">
+          <img src="https://cdn.lofigirl.com/main.png" alt="Une jeune fille étudie à son bureau, la nuit, devant une fenêtre">
+          <div class="hero-texte">
+            <p class="sur-titre">● En direct 24h/24</p>
+            <h1>beats to relax<br>/ study to</h1>
+            <!-- data-station : le JS lit cet attribut pour savoir quelle radio lancer -->
+            <button class="bouton" data-station="lofi">▶ Écouter la radio</button>
+          </div>
+        </div>
+
+        <!-- ---------------------------------------------------
+             RADIOS PRÉFÉRÉES : les 6 radios les plus écoutées.
+             Le JS (partie 2) crée les 6 cartes à partir de la liste LIVES.
+             Un appui lance la radio ET ouvre le Bureau Lofi (data-vers-bureau).
+             --------------------------------------------------- -->
+        <h2 class="titre-section">⭐ Radios préférées</h2>
+        <div class="grille-favorites" data-favorites></div>
+
+        <!-- ---------------------------------------------------
+             OBJECTIFS DU JOUR (JS partie 12)
+             Uniquement aujourd'hui : chaque ligne = un objectif, sa
+             progression et une barre. Les stats complètes (semaine,
+             total, graphique) et les objectifs de la semaine sont
+             dans l'onglet Profil.
+             --------------------------------------------------- -->
+        <section class="bloc" aria-labelledby="titre-objectifs">
+          <div class="objectifs-entete">
+            <h2 class="titre-section" id="titre-objectifs">🎯 Objectifs du jour</h2>
+            <span class="objectifs-compte" data-compte-jour>0 / 4</span>
+          </div>
+          <ul class="objectifs" data-objectifs-jour></ul>
+          <!-- Ajouter son propre objectif (JS partie 12) : il revient chaque jour,
+               on le coche à la main en touchant son rond. -->
+          <form class="ajout-ligne" data-form-objectif>
+            <input type="text" name="texte" placeholder="Ajouter mon objectif…" maxlength="40" autocomplete="off" aria-label="Mon objectif du jour" required>
+            <button type="submit" aria-label="Ajouter l'objectif">+</button>
+          </form>
+          <a class="lien-profil-stats" href="#profil" data-ouvrir-hebdo>Toutes mes stats et objectifs de la semaine →</a>
+        </section>
+
+        <!-- Liste horizontale des "lives" : elle défile avec le doigt (CSS : overflow-x) -->
+        <h2 class="titre-section">Nos lives</h2>
+        <div class="carrousel">
+          <!-- Chaque carte est un <button> : un clic lance la radio correspondante -->
+          <button class="carte-live" data-station="lofi">
+            <img src="https://cdn.lofigirl.com/main.png" alt="" loading="lazy">
+            <strong>lofi hip hop radio 📚</strong>
+            <small>beats to relax/study to</small>
+          </button>
+          <button class="carte-live" data-station="synthwave">
+            <img src="https://cdn.lofigirl.com/synthwave.jpeg" alt="" loading="lazy">
+            <strong>synthwave radio 🌌</strong>
+            <small>beats to chill/game to</small>
+          </button>
+          <button class="carte-live" data-station="jazz-lofi">
+            <img src="https://cdn.lofigirl.com/jazz.jpeg" alt="" loading="lazy">
+            <strong>jazz lofi radio 🎷</strong>
+            <small>beats to chill/study to</small>
+          </button>
+          <button class="carte-live" data-station="lofi-sleep">
+            <img src="https://cdn.lofigirl.com/sleep.jpeg" alt="" loading="lazy">
+            <strong>lofi sleep radio 💤</strong>
+            <small>beats to sleep/chill to</small>
+          </button>
+        </div>
+
+        <p class="mention">App fictive réalisée dans un cadre scolaire. Non affiliée à Lofi Girl.</p>
+      </section>
+
+      <!-- =====================================================
+           ÉCRAN 2 : BUREAU LOFI (les lives + la radio + le Pomodoro + le chat)
+           Comme le "Bureau Lofi" du site : on choisit un live, son décor
+           animé s'affiche en fond, la radio du live joue, et le Pomodoro
+           allume des lumières dans le décor pendant qu'on travaille.
+           ===================================================== -->
+      <section class="ecran ecran-scene" id="bureau" aria-label="Bureau Lofi">
+
+        <!--
+          .bureau-haut = tout le haut de l'écran, posé SUR le décor :
+          titre, chat, compteurs, lecteur (avec le Pomodoro et le choix du live).
+          Le décor descend jusqu'en bas de ce bloc :
+            - en haut, la vidéo YouTube du live (animée) ;
+            - en dessous, la même image floutée (son --fond est écrit par le JS),
+              qui prolonge le décor jusqu'à la fin de la liste des lives.
+        -->
+        <div class="bureau-haut">
+
+        <!--
+          LA SCÈNE DE FOND : LE LIVE YOUTUBE OFFICIEL DE LOFI GIRL
+          .scene = un cadre au format 16/9 (le format de la vidéo).
+          Quand on choisit un autre live, le JS (partie 2) change :
+            - l'adresse de l'iframe (la vidéo du live),
+            - la variable --cadre (le décalage, pour bien centrer le décor),
+            - les lumières (des <span class="fenetre-allumee"> créés par le JS,
+              placés en % de l'image : ils restent sur les bonnes fenêtres
+              quelle que soit la taille de l'écran).
+          aria-hidden : c'est décoratif.
+
+          Les réglages de la vidéo sont dans l'adresse, après le "?" :
+            autoplay=1    → la vidéo démarre toute seule…
+            mute=1        → …à condition d'être muette (règle des navigateurs).
+                            Le son, c'est la radio de l'app qui s'en charge.
+            controls=0    → pas de barre de contrôle
+            playsinline=1 → sur iPhone, reste dans la page (pas de plein écran)
+            enablejsapi=1 → le JS peut remettre le son (lives sans radio)
+          youtube-nocookie.com = version de YouTube qui ne dépose pas de cookies
+          de suivi tant qu'on ne clique pas sur la vidéo.
+        -->
+        <!-- .scene-cadre découpe la vidéo (2 fois plus large que l'écran) :
+             sans lui, l'écran pourrait glisser sur le côté. -->
+        <div class="scene-cadre" aria-hidden="true">
+        <div class="scene">
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/rFZHOHl-L8A?autoplay=1&amp;mute=1&amp;controls=0&amp;playsinline=1&amp;rel=0&amp;disablekb=1&amp;enablejsapi=1"
+            title="lofi hip hop radio 📚 — live officiel Lofi Girl"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            tabindex="-1"></iframe>
+        </div>
+        </div>
+
+        <header class="entete">
+          <div>
+            <h1 class="titre-page">Bureau Lofi</h1>
+            <!-- Le nom du live choisi, écrit par le JS -->
+            <p class="sous-titre-page" data-live-nom>lofi hip hop radio 📚</p>
+          </div>
+        </header>
+
+        <!-- ---------------------------------------------------
+             CHAT DE LA COMMUNAUTÉ, posé sur le décor (côté droit)
+             Fond transparent : on voit le live à travers.
+             Version démo (JS partie 9) : les autres membres sont simulés,
+             tes messages restent sur ton téléphone.
+             --------------------------------------------------- -->
+        <section class="chat-flottant" aria-label="Chat de la communauté (démo)">
+          <p class="chat-titre">💬 Chat <small class="etiquette-demo">démo</small></p>
+          <!-- aria-live : les lecteurs d'écran annoncent les nouveaux messages -->
+          <ul class="chat" data-chat aria-live="polite"></ul>
+          <!-- Connecté : on écrit avec le pseudo du compte (onglet Profil).
+               Pas connecté : le CSS remplace le champ par un lien vers le Profil. -->
+          <form class="chat-form" data-chat-form>
+            <input type="text" name="message" placeholder="Écrire…" maxlength="200" autocomplete="off" aria-label="Ton message">
+            <button type="submit" aria-label="Envoyer">➤</button>
+          </form>
+          <a class="chat-connexion" href="#profil">👤 Se connecter</a>
+        </section>
+        <!-- Glisser le chat vers la droite le cache (JS partie 9) ;
+             cette languette apparaît alors au bord pour le faire revenir. -->
+        <button class="chat-languette" type="button" data-montrer-chat aria-label="Afficher le chat">💬<small>‹</small></button>
+
+        <!--
+          Espace vide : il "pousse" les compteurs et le lecteur sous le
+          personnage du live, pour qu'on le voie bien.
+        -->
+        <div class="scene-espace" aria-hidden="true"></div>
+
+        <!--
+          COMPTEURS (mis à jour par le JS, partie 7)
+          Chiffres de DÉMONSTRATION, du même ordre que ceux de Lofi Girl
+          (environ 11 000 personnes sur le Bureau Lofi). Les vrais chiffres
+          demanderaient un serveur ou une clé d'API YouTube.
+        -->
+        <div class="compteurs">
+          <span class="compteur"><i class="point-live"></i><b data-compteur-live>11 284</b> sur le live</span>
+          <span class="compteur">🍅 <b data-compteur-pomo>2 047</b> en Pomodoro
+            <small class="etiquette-demo">démo</small></span>
+        </div>
+
+        <!-- ---------------------------------------------------
+             LE LECTEUR "EN COURS DE LECTURE"
+             Il regroupe tout : la radio, le Pomodoro et le choix du live.
+             --------------------------------------------------- -->
+        <div class="lecteur">
+          <img class="pochette" data-np-image src="https://i.ytimg.com/vi/rFZHOHl-L8A/mqdefault.jpg" alt="">
+          <!-- Toucher le titre ouvre la liste des lives (JS partie 2) -->
+          <div class="lecteur-infos" data-ouvrir-lives>
+            <small>En cours de lecture</small>
+            <strong data-np-titre>lofi hip hop radio 📚</strong>
+            <span data-np-artiste>Appuyez sur ▶ pour lancer</span>
+          </div>
+
+          <!-- Égaliseur animé : 4 barres en CSS pur, elles bougent quand le body a la classe "en-lecture" -->
+          <div class="egaliseur" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+          <div class="lecteur-commandes">
+            <button class="bouton-play" data-play aria-label="Lecture / pause"></button>
+            <!-- <input type="range"> = un curseur natif du navigateur, aucun code nécessaire pour le dessiner -->
+            <label class="volume">🔈
+              <input type="range" min="0" max="100" value="70" data-volume aria-label="Volume">
+            </label>
+          </div>
+
+          <!--
+            LE POMODORO, en version fine (même fonctionnement que sur le site) :
+            ligne 1 : l'étape (concentration / pause) et la session (1 / 8)
+            ligne 2 : le temps restant et les 4 boutons
+            ligne 3 : la barre de progression
+            ligne 4 : les 8 points (sessions) et le choix des durées
+          -->
+          <div class="pomo-mini" aria-label="Minuteur Pomodoro">
+            <div class="pomo-haut">
+              <span>🍅 <span data-pomo-phase>Temps de concentration</span></span>
+              <span class="pomo-compte" data-pomo-session>1 / 8</span>
+            </div>
+
+            <div class="pomo-ligne">
+              <!-- <time> = balise sémantique pour une durée -->
+              <time class="pomo-temps" data-pomo-temps>25:00</time>
+              <div class="pomo-commandes">
+                <button class="pomo-bouton pomo-play" data-pomo-start aria-label="Démarrer / pause"></button>
+                <button class="pomo-bouton" data-pomo-stop aria-label="Arrêter">■</button>
+                <button class="pomo-bouton" data-pomo-skip aria-label="Passer à l'étape suivante">⏭</button>
+                <button class="pomo-bouton" data-pomo-reset aria-label="Réinitialiser les sessions">↺</button>
+              </div>
+            </div>
+
+            <!-- Barre de progression de la session en cours (le JS règle --progression) -->
+            <div class="pomo-barre" aria-hidden="true"><i></i></div>
+
+            <div class="pomo-bas">
+              <!-- 8 petits points, un par session. Le JS "remplit" ceux déjà faits. -->
+              <div class="pomo-points" data-pomo-points aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <!--
+                Choix des durées avec des boutons radio : name="mode" les relie,
+                donc un seul peut être coché. Le CSS dessine les <label> comme des pastilles.
+              -->
+              <fieldset class="choix-mode">
+                <legend>Durée</legend>
+                <label><input type="radio" name="mode" value="25" checked> 25/5</label>
+                <label><input type="radio" name="mode" value="50"> 50/10</label>
+              </fieldset>
+            </div>
+          </div>
+
+          <!--
+            CHOISIR UN LIVE : un menu déroulant <details>.
+            Fermé, on ne voit que son titre ; un toucher le déroule (sans JS).
+            La liste est VIDE ici : le JS (partie 2) crée une carte par live
+            à partir du tableau LIVES. Toucher une carte = changer de décor
+            + de musique, puis le menu se referme et le live choisi
+            s'affiche dans "En cours de lecture".
+          -->
+          <details class="choix-live" data-choix-live>
+            <summary>🎧 Choisir un live <small class="compte-lives">22 lives</small></summary>
+            <div class="liste-lives" data-liste-lives></div>
+          </details>
+        </div>
+
+        </div><!-- fin de .bureau-haut -->
+
+        <!-- ---------------------------------------------------
+             MODE CONCENTRATION (téléphone retourné)
+             Le JS (partie 8) lit le capteur d'orientation :
+             téléphone face contre la table → musique + minuteur.
+             On le relève → tout se met en pause.
+             --------------------------------------------------- -->
+        <section class="bloc" aria-labelledby="titre-concentration">
+          <h2 class="titre-section" id="titre-concentration">📵 Mode concentration</h2>
+          <p class="bloc-texte">
+            Active-le, puis <strong>pose ton téléphone face contre la table</strong> :
+            la musique lofi et le minuteur démarrent, l'écran devient noir.
+            Dès que tu le reprends en main, tout se met en pause.
+          </p>
+          <!-- L'état affiché change selon les classes du <body> (voir CSS partie 7) -->
+          <p class="etat-concentration" data-concentration-etat>Désactivé</p>
+          <div class="bloc-boutons">
+            <button class="bouton" data-concentration>Activer le mode concentration</button>
+            <!-- Sur ordinateur il n'y a pas de capteur : ce bouton simule le retournement -->
+            <button class="bouton bouton-contour" data-concentration-simuler hidden>Simuler « téléphone retourné »</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- =====================================================
+           ÉCRAN 3 : BOUTIQUE
+           ===================================================== -->
+      <section class="ecran" id="boutique" aria-label="Boutique">
+        <header class="entete">
+          <h1 class="titre-page">Boutique</h1>
+          <div class="entete-boutons">
+            <!-- Ouvre la modale des favoris (JS partie 4) -->
+            <button class="bouton-rond" type="button" data-ouvrir-favoris aria-label="Voir mes favoris">♥ <span class="pastille" data-favoris-compte>0</span></button>
+            <!-- Ouvre la modale du panier (JS partie 4) -->
+            <button class="bouton-rond" type="button" data-ouvrir-panier aria-label="Ouvrir le panier">🛒 <span class="pastille" data-panier-compte>0</span></button>
+          </div>
+        </header>
+
+        <!--
+          FILTRES EN CSS PUR (aucun JS !)
+          Ce sont des boutons radio. Dans style.css, la règle
+          #boutique:has(#f-vinyles:checked) .produit:not([data-cat="vinyles"]) { display:none }
+          cache les produits qui ne sont pas des vinyles quand "Vinyles" est coché.
+        -->
+        <div class="filtres">
+          <input type="radio" name="filtre" id="f-tout" checked><label for="f-tout">Tout</label>
+          <input type="radio" name="filtre" id="f-vinyles"><label for="f-vinyles">Vinyles</label>
+          <input type="radio" name="filtre" id="f-vetements"><label for="f-vetements">Vêtements</label>
+          <input type="radio" name="filtre" id="f-peluches"><label for="f-peluches">Peluches</label>
+          <input type="radio" name="filtre" id="f-accessoires"><label for="f-accessoires">Accessoires</label>
+        </div>
+
+        <!-- La grille de produits. data-cat sert au filtre, data-prix au panier (JS) -->
+        <div class="grille-produits">
+
+          <article class="produit" data-cat="vinyles" data-prix="39.99">
+            <!-- Favori en CSS pur : une case à cocher déguisée en cœur -->
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/template_mockup_vinyl_all_4fe17046-14bd-42bf-a479-591ec8a39736.png?v=1793725329" alt="" loading="lazy">
+            <span class="etiquette">Précommande</span>
+            <h3>Noël 2026 – Vinyle Glitter</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="61.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/template_mockup_vinyl_Liquid.png?v=1790778407" alt="" loading="lazy">
+            <span class="etiquette">Édition limitée</span>
+            <h3>Halloween 2026 – Vinyle Liquide</h3>
+            <p class="prix">61,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="59.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/lofigirlessentials-hoodie-front.png?v=1763631855" alt="" loading="lazy">
+            <h3>Sweat à capuche Essentials</h3>
+            <p class="prix">59,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="33.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/backtoschool-tshirt-face.png?v=1763041182" alt="" loading="lazy">
+            <h3>T-shirt Essentials</h3>
+            <p class="prix">33,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="38.49">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/lofigirlv2-plush-face2.png?v=1764589000" alt="" loading="lazy">
+            <h3>Lofi Girl – Peluche</h3>
+            <p class="prix">38,49 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="36.95">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/mochi-plush-face.png?v=1764589159" alt="" loading="lazy">
+            <h3>Mochi – Peluche</h3>
+            <p class="prix">36,95 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <!-- Produits ajoutés : vrais produits de la boutique Lofi Girl (images de leur site) -->
+          <article class="produit" data-cat="vinyles" data-prix="34.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/template_mockup_vinyl_Marble_f67ca72f-b738-4305-813e-3325f165beec.png?v=1790778277&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Nouveau</span>
+            <h3>Halloween 2026 – Vinyle Marbré</h3>
+            <p class="prix">34,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="44.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/template_mockup_vinyl_f50abc13-d77d-4df7-bf64-8ab072aa89e5.png?v=1790590229&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Nouveau</span>
+            <h3>Collection Automne 2026 – Seasons Part 3</h3>
+            <p class="prix">44,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="44.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/Summer_template_mockup_vinyl.png?v=1783601456&amp;width=400" alt="" loading="lazy">
+            <h3>Collection Été 2026 – Seasons Part 2</h3>
+            <p class="prix">44,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="44.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/template_mockup_vinyl_d8fd1f5f-60d5-493e-b116-e17a18ebb42b.png?v=1789127709&amp;width=400" alt="" loading="lazy">
+            <h3>Lofi House Vol.1 – Vinyle</h3>
+            <p class="prix">44,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="44.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/lgxsecretlair-mockup.png?v=1788186984&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Collab</span>
+            <h3>Lofi Girl x Secret Lair – Vinyle</h3>
+            <p class="prix">44,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="44.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/lgxac-vinyl-pochette.png?v=1763041189&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Collab</span>
+            <h3>Lofi Girl x Assassin's Creed Shadows</h3>
+            <p class="prix">44,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vinyles" data-prix="34.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/template_mockup_vinyl_69d70bfe-fc5a-4025-9dfc-4bba010c108b.png?v=1791460175&amp;width=400" alt="" loading="lazy">
+            <h3>Relic.exe – Vinyle</h3>
+            <p class="prix">34,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="64.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/Hoodie_Icones_Couleurs_Front.png?v=1791196328&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Nouveau</span>
+            <h3>Sweat Lofi Mascots (beige)</h3>
+            <p class="prix">64,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="64.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/Back_Black.png?v=1791195643&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Nouveau</span>
+            <h3>Sweat Lofi Loop (noir)</h3>
+            <p class="prix">64,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="49.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/Christmas-sweatshirt-face.png?v=1763041238&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Noël</span>
+            <h3>Sweat de Noël Lofi Girl</h3>
+            <p class="prix">49,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="24.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/CapGreen.png?v=1763549570&amp;width=400" alt="" loading="lazy">
+            <h3>Casquette verte Essentials</h3>
+            <p class="prix">24,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="vetements" data-prix="21.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/backtoschool-totebag-girl.png?v=1763639601&amp;width=400" alt="" loading="lazy">
+            <h3>Tote bag Essentials</h3>
+            <p class="prix">21,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="39.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/lofiboy-plush-face.png?v=1764589034&amp;width=400" alt="" loading="lazy">
+            <h3>Lofi Boy – Peluche</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="39.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/froggy-plush-face.png?v=1764589071&amp;width=400" alt="" loading="lazy">
+            <h3>Froggy – Peluche</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="39.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/dango-plush-face.png?v=1764589053&amp;width=400" alt="" loading="lazy">
+            <h3>Dango – Peluche</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="39.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/christmas-plush-face.png?v=1764589017&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Noël</span>
+            <h3>ChilledCow de Noël – Peluche</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="peluches" data-prix="39.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/valentineplush-face.png?v=1769766155&amp;width=400" alt="" loading="lazy">
+            <h3>Lofi Girl Sweetheart – Peluche</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="accessoires" data-prix="224.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/01_Main_Camera_005_no_eyes_61d66ee3-f550-47f8-bf37-2bd514ce540c.png?v=1792420171&amp;width=400" alt="" loading="lazy">
+            <span class="etiquette">Nouveau</span>
+            <h3>Casque Lofi Girl</h3>
+            <p class="prix">224,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="accessoires" data-prix="14.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/Mockup_Keychain_Smaller_81511a61-d62f-49dd-b89d-0822a1fa6af5.png?v=1792413197&amp;width=400" alt="" loading="lazy">
+            <h3>Porte-clés casque</h3>
+            <p class="prix">14,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="accessoires" data-prix="16.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/NotebookSpring1.png?v=1775552893&amp;width=400" alt="" loading="lazy">
+            <h3>Carnet Spring Edition</h3>
+            <p class="prix">16,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="accessoires" data-prix="17.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/chilledcow-mug-face.png?v=1763041246&amp;width=400" alt="" loading="lazy">
+            <h3>Mug ChilledCow</h3>
+            <p class="prix">17,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="accessoires" data-prix="39.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/lofigirl-puzzle-face2.png?v=1763041238&amp;width=400" alt="" loading="lazy">
+            <h3>Puzzle Classic Radio</h3>
+            <p class="prix">39,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+
+          <article class="produit" data-cat="accessoires" data-prix="19.99">
+            <label class="favori"><input type="checkbox" aria-label="Ajouter aux favoris"><span>♥</span></label>
+            <img src="https://cdn.shopify.com/s/files/1/0588/8075/3851/files/headphone-pencilcase-side.png?v=1763041245&amp;width=400" alt="" loading="lazy">
+            <h3>Trousse casque</h3>
+            <p class="prix">19,99 €</p>
+            <button class="bouton-ajout" data-ajout>Ajouter</button>
+          </article>
+        </div>
+
+        <!-- Récapitulatif du panier : le JS met à jour le total. Un appui ouvre la modale. -->
+        <button class="panier-total" type="button" data-ouvrir-panier>
+          <span>Total du panier <small>Voir mon panier →</small></span>
+          <strong data-panier-total>0,00 €</strong>
+        </button>
+      </section>
+
+      <!-- =====================================================
+           ÉCRAN 4 : MON PROFIL (version démo, JS partie 11)
+           Deux états, choisis par le CSS grâce à la classe "connecte"
+           que le JS pose sur <body> :
+           - pas connecté → créer un compte / se connecter (Google, Facebook, e-mail) ;
+           - connecté     → la carte du profil, les stats, le bouton Déconnexion.
+           Le compte est gardé dans le localStorage : on reste connecté
+           (même en fermant l'app) jusqu'à l'appui sur "Se déconnecter".
+           DÉMO : rien n'est envoyé à Google, Facebook ou un serveur, et le
+           mot de passe n'est jamais enregistré.
+           ===================================================== -->
+      <section class="ecran" id="profil" aria-label="Mon profil">
+        <header class="entete">
+          <h1 class="titre-page">Mon profil</h1>
+        </header>
+
+        <!-- ---------- PAS CONNECTÉ ---------- -->
+        <div class="profil-invite">
+          <div class="profil-accroche">
+            <span class="profil-accroche-icone" aria-hidden="true">🎧</span>
+            <h2>Rejoins la communauté</h2>
+            <p>Retrouve tes stats de révision et d'écoute, et discute dans le chat des lives.</p>
+          </div>
+
+          <!-- Connexion "en un appui" (simulée) -->
+          <div class="connexion-sociale">
+            <button class="bouton-social google" type="button" data-connexion="google">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+              Continuer avec Google
+            </button>
+            <button class="bouton-social facebook" type="button" data-connexion="facebook">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07"/></svg>
+              Continuer avec Facebook
+            </button>
+          </div>
+
+          <p class="separateur"><span>ou avec ton e-mail</span></p>
+
+          <!--
+            Un seul formulaire pour 2 usages. Le bouton "Déjà un compte ?"
+            passe en mode connexion : le JS cache le champ Pseudo.
+          -->
+          <form class="formulaire formulaire-compte" data-form-compte>
+            <label data-champ-pseudo>Pseudo *
+              <input type="text" name="pseudo" placeholder="Ton pseudo dans le chat" required minlength="2" maxlength="16" autocomplete="nickname">
+            </label>
+            <label>E-mail *
+              <input type="email" name="email" placeholder="exemple@email.com" required autocomplete="email">
+            </label>
+            <label>Mot de passe *
+              <input type="password" name="motdepasse" placeholder="8 caractères minimum" required minlength="8" autocomplete="new-password">
+            </label>
+            <button class="bouton" type="submit" data-bouton-compte>Créer mon compte</button>
+            <button class="lien-mode" type="button" data-changer-mode>Déjà un compte ? <b>Se connecter</b></button>
+          </form>
+          <p class="bloc-note profil-demo">Démo : rien n'est envoyé, et le mot de passe n'est jamais enregistré.</p>
+        </div>
+
+        <!-- ---------- CONNECTÉ ---------- -->
+        <div class="profil-connecte">
+          <div class="carte-profil">
+            <div class="carte-profil-haut">
+              <!-- La bulle = la tête du personnage choisi (JS partie 11) -->
+              <span class="avatar" data-avatar-profil aria-hidden="true"></span>
+              <div class="carte-profil-texte">
+                <h2 data-profil-pseudo>Pseudo</h2>
+                <p class="perso-nom" data-profil-perso>Lofi Girl</p>
+                <p data-profil-detail>Connecté par e-mail</p>
+              </div>
+            </div>
+            <!-- Ouvre la modale "Modifier mon profil" (personnage + pseudo) -->
+            <button class="bouton bouton-modifier" type="button" data-modifier-profil>✏️ Modifier mon profil</button>
+          </div>
+
+          <!-- Objectifs de la semaine : ils complètent ceux du jour (Accueil). JS partie 12 -->
+          <details class="bloc deroulant" id="bloc-hebdo">
+            <summary class="objectifs-entete">
+              <h2 class="titre-section">🏆 Objectifs hebdo</h2>
+              <span class="objectifs-compte" data-compte-semaine>0 / 4</span>
+            </summary>
+            <ul class="objectifs" data-objectifs-semaine></ul>
+            <p class="bloc-note">Calculés sur les 7 derniers jours, aujourd'hui compris.</p>
+          </details>
+
+          <!-- Révision : temps de concentration (JS partie 6) -->
+          <details class="bloc deroulant">
+            <summary><h2 class="titre-section">📚 Révision</h2></summary>
+            <dl class="stats">
+              <div><dt>Aujourd'hui</dt><dd data-stat-jour>0 min</dd></div>
+              <div><dt>Cette semaine</dt><dd data-stat-semaine>0 min</dd></div>
+              <div><dt>Au total</dt><dd data-stat-total>0 h</dd></div>
+              <div><dt>Pomodoro</dt><dd data-stat-sessions>0</dd></div>
+            </dl>
+            <p class="bloc-note">Série en cours : <b data-stat-serie>0 jour 🔥</b></p>
+            <div class="graphique" data-graphique aria-label="Minutes de concentration sur 7 jours"></div>
+          </details>
+
+          <!-- Visionnage : le temps passé à écouter / regarder les lives (JS partie 11) -->
+          <details class="bloc deroulant">
+            <summary><h2 class="titre-section">📺 Visionnage</h2></summary>
+            <dl class="stats">
+              <div><dt>Aujourd'hui</dt><dd data-ecoute-jour>0 min</dd></div>
+              <div><dt>Au total</dt><dd data-ecoute-total>0 min</dd></div>
+              <div><dt>Lives écoutés</dt><dd data-ecoute-lives>0 / 22</dd></div>
+              <div><dt>Jours d'écoute</dt><dd data-ecoute-jours>0</dd></div>
+            </dl>
+          </details>
+
+          <!-- Mes stations : pour chaque live, le temps d'écoute ET les Pomodoro faits dessus -->
+          <details class="bloc deroulant">
+            <summary><h2 class="titre-section">🎧 Mes stations</h2></summary>
+            <p class="bloc-note">Temps d'écoute et Pomodoro terminés, station par station.</p>
+            <ol class="liste-stations-profil" data-stations-profil></ol>
+          </details>
+
+          <!-- Mon compte : toujours visible (pas de menu déroulant) -->
+          <section class="bloc" aria-labelledby="titre-compte">
+            <h2 class="titre-section" id="titre-compte">⚙️ Mon compte</h2>
+            <button class="bouton bouton-deconnexion" type="button" data-deconnexion>Se déconnecter</button>
+          </section>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           ÉCRAN 5 : PLUS (droits d'auteur, contact, réseaux)
+           On y trouve d'abord "Créer" (Générateur et Studio Lofi, liens officiels).
+           "Droits d'auteur" et "Parlons-en !" sont des MENUS DÉROULANTS :
+           <details> n'affiche que son <summary> (le titre) ; un toucher
+           déroule la suite, un autre la referme. Aucun JavaScript.
+           ===================================================== -->
+      <section class="ecran" id="plus" aria-label="Plus">
+        <header class="entete">
+          <h1 class="titre-page">Plus</h1>
+        </header>
+
+        <!-- ---------------------------------------------------
+             MON CARNET : les choses à faire, comme le bloc-notes posé
+             sur le bureau dans les lives. Une page de cahier ligné.
+             Tout reste sur le téléphone (JS partie 13).
+             --------------------------------------------------- -->
+        <details class="bloc deroulant" id="bloc-carnet">
+          <summary class="objectifs-entete">
+            <h2 class="titre-section">📝 Mon carnet</h2>
+            <span class="objectifs-compte" data-carnet-compte>0 à faire</span>
+          </summary>
+          <div class="carnet">
+            <ul class="carnet-liste" data-carnet-liste></ul>
+            <p class="carnet-vide">Rien à faire pour l'instant… profite ☕</p>
+            <form class="ajout-ligne" data-form-carnet>
+              <input type="text" name="texte" placeholder="Nouvelle tâche…" maxlength="80" autocomplete="off" aria-label="Nouvelle tâche" required>
+              <button type="submit" aria-label="Ajouter la tâche">+</button>
+            </form>
+          </div>
+          <button class="lien-profil-stats carnet-effacer" type="button" data-carnet-effacer>Effacer les tâches faites</button>
+        </details>
+
+        <!-- ---------------------------------------------------
+             CRÉER : LE GÉNÉRATEUR ET LE STUDIO, EN LIENS
+             Pourquoi des liens et pas le générateur dans l'app ?
+             - ses dessins appartiennent à Lofi Girl : leurs conditions
+               interdisent de les réutiliser ou de les modifier ailleurs ;
+             - leur site refuse d'être affiché dans un autre site (en-tête
+               "X-Frame-Options: DENY") : pas d'<iframe> possible.
+             target="_blank" : le lien s'ouvre à part, l'app reste ouverte derrière.
+             --------------------------------------------------- -->
+        <section class="bloc" aria-labelledby="titre-creer">
+          <h2 class="titre-section" id="titre-creer">🎨 Créer</h2>
+          <div class="grille-creer">
+            <a class="carte-officielle" href="https://www.lofigirl.com/generator" target="_blank" rel="noopener">
+              <img src="https://cdn.lofigirl.com/main.png" alt="" loading="lazy">
+              <span class="carte-officielle-texte">
+                <strong>Lofi Generator</strong>
+                <small>Crée ton perso avec les vrais dessins de Lofi Girl.</small>
+                <span class="bouton">Ouvrir ↗</span>
+              </span>
+            </a>
+            <a class="carte-officielle" href="https://lofistudio.com/" target="_blank" rel="noopener">
+              <img src="https://i.ytimg.com/vi/4xDzrJKXOOY/mqdefault.jpg" alt="" loading="lazy">
+              <span class="carte-officielle-texte">
+                <strong>Studio Lofi</strong>
+                <small>Le studio qui anime les lives 24/7.</small>
+                <span class="bouton">Visiter ↗</span>
+              </span>
+            </a>
+          </div>
+        </section>
+
+        <!-- ---------------------------------------------------
+             DROITS D'AUTEUR
+             Un menu déroulant qui en contient 3 autres (un par sujet).
+             --------------------------------------------------- -->
+        <details class="bloc deroulant" id="bloc-droits">
+          <summary><h2 class="titre-section">©️ Droits d'auteur</h2></summary>
+          <div class="droits">
+            <details>
+              <summary>Utiliser la musique Lofi Girl</summary>
+              <p>Depuis le 20 mai 2026, la musique de Lofi Records / Lofi Girl n'est plus libre d'utilisation
+                dans les nouvelles vidéos : elles peuvent recevoir une réclamation Content ID.</p>
+              <p>Si ta vidéo a été publiée <strong>avant le 20 mai 2026</strong>, tu peux demander le retrait
+                de la réclamation. Ne la conteste pas directement sur YouTube.</p>
+              <a class="lien-fleche" href="https://form.lofigirl.com/content-id" target="_blank" rel="noopener">Formulaire Content ID ↗</a>
+            </details>
+            <details>
+              <summary>Les dessins et le personnage</summary>
+              <p>La Lofi Girl, ses décors et les images du générateur appartiennent à Lofi Girl.
+                Ils ne peuvent pas être modifiés ni animés, et sont réservés à un usage personnel.</p>
+              <a class="lien-fleche" href="https://www.lofigirl.com/terms" target="_blank" rel="noopener">Conditions d'utilisation ↗</a>
+              <a class="lien-fleche" href="https://www.lofigirl.com/ai" target="_blank" rel="noopener">Politique sur l'IA ↗</a>
+            </details>
+            <details>
+              <summary>À propos de cette app</summary>
+              <p>App fictive réalisée dans un cadre scolaire, non affiliée à Lofi Girl.
+                Les lives, la radio et les images viennent des services publics de Lofi Girl
+                et restent leur propriété.</p>
+            </details>
+          </div>
+        </details>
+
+        <!-- ---------------------------------------------------
+             CONTACT (formulaire), lui aussi en menu déroulant
+             VALIDATION SANS JS : l'attribut "required" empêche d'envoyer
+             un champ vide, et type="email" vérifie qu'il y a bien un @.
+             Le CSS colore les champs avec :user-invalid (après que l'utilisateur a tapé).
+             Le JS intercepte juste l'envoi pour afficher un message (pas de vrai serveur).
+             --------------------------------------------------- -->
+        <details class="bloc deroulant" id="bloc-contact">
+          <summary><h2 class="titre-section">✉️ Parlons-en !</h2></summary>
+          <form class="formulaire" data-formulaire>
+            <label>Prénom *
+              <input type="text" name="prenom" placeholder="Votre prénom" required autocomplete="given-name">
+            </label>
+            <label>E-mail *
+              <input type="email" name="email" placeholder="exemple@email.com" required autocomplete="email">
+            </label>
+            <label>Sujet *
+              <select name="sujet" required>
+                <option value="">Choisir…</option>
+                <option>Question sur la musique</option>
+                <option>Droits d'auteur / Content ID</option>
+                <option>Boutique / commande</option>
+                <option>Collaboration</option>
+              </select>
+            </label>
+            <label>Message *
+              <textarea name="message" rows="5" placeholder="Votre message" required></textarea>
+            </label>
+            <button class="bouton" type="submit">Envoyer le message →</button>
+          </form>
+        </details>
+
+        <!--
+          LES RÉSEAUX : target="_blank" ouvre un nouvel onglet.
+          Chaque logo est dessiné UNE fois dans un <symbol> (tout en bas de la page)
+          puis réutilisé avec <use href="#logo-youtube">, ici 2 fois par lien :
+            - .logo       : le petit logo à côté du nom ;
+            - .logo-grand : le grand logo qui remplit la pastille PENDANT l'appui
+              (CSS :active), puis disparaît quand on relâche.
+          --marque = la couleur officielle du réseau.
+        -->
+        <section class="bloc" aria-labelledby="titre-reseaux">
+          <h2 class="titre-section" id="titre-reseaux">Nous suivre</h2>
+          <div class="reseaux">
+            <a href="https://www.youtube.com/@LofiGirl" target="_blank" rel="noopener" style="--marque: #ff0033">
+              <svg class="logo" aria-hidden="true"><use href="#logo-youtube"/></svg><span>YouTube</span>
+              <svg class="logo-grand" aria-hidden="true"><use href="#logo-youtube"/></svg></a>
+            <a href="https://www.instagram.com/lofigirl/" target="_blank" rel="noopener" style="--marque: #e1306c">
+              <svg class="logo" aria-hidden="true"><use href="#logo-instagram"/></svg><span>Instagram</span>
+              <svg class="logo-grand" aria-hidden="true"><use href="#logo-instagram"/></svg></a>
+            <a href="https://www.tiktok.com/@lofigirl" target="_blank" rel="noopener" style="--marque: #111111">
+              <svg class="logo" aria-hidden="true"><use href="#logo-tiktok"/></svg><span>TikTok</span>
+              <svg class="logo-grand" aria-hidden="true"><use href="#logo-tiktok"/></svg></a>
+            <a href="https://discord.com/invite/lofigirl" target="_blank" rel="noopener" style="--marque: #5865f2">
+              <svg class="logo" aria-hidden="true"><use href="#logo-discord"/></svg><span>Discord</span>
+              <svg class="logo-grand" aria-hidden="true"><use href="#logo-discord"/></svg></a>
+          </div>
+        </section>
+      </section>
+
+    </main>
+
+    <!-- =====================================================
+         MINI-LECTEUR : visible sur tous les écrans quand la radio joue
+         (le CSS l'affiche seulement si <body> a la classe "en-lecture")
+         ===================================================== -->
+    <div class="mini-lecteur">
+      <img data-np-image src="https://cdn.lofigirl.com/main.png" alt="">
+      <a href="#bureau" class="mini-texte">
+        <strong data-np-titre>lofi hip hop radio</strong>
+        <small data-np-artiste></small>
+      </a>
+      <button class="bouton-play" data-play aria-label="Lecture / pause"></button>
+    </div>
+
+    <!-- =====================================================
+         BARRE D'ONGLETS (en bas, comme une app native)
+         Ce sont de simples liens vers les id des sections.
+         Le CSS colore l'onglet actif avec :has(), sans JS.
+         ===================================================== -->
+    <nav class="onglets" aria-label="Navigation principale">
+      <a href="#accueil" data-onglet="accueil"><span>🏠</span>Accueil</a>
+      <a href="#bureau" data-onglet="bureau"><span>🎧</span>Bureau Lofi</a>
+      <a href="#boutique" data-onglet="boutique"><span>🛍️</span>Boutique</a>
+      <a href="#plus" data-onglet="plus"><span>✨</span>Plus</a>
+      <a href="#profil" data-onglet="profil"><span><b class="avatar avatar-onglet" data-avatar-onglet aria-hidden="true"></b><i class="emoji-profil">👤</i></span>Profil</a>
+    </nav>
+
+    <!--
+      ÉCRAN NOIR du mode concentration : affiché par le CSS quand
+      <body> a la classe "face-cachee" (téléphone retourné).
+      Un écran noir consomme très peu de batterie sur les écrans OLED.
+      Un appui dessus = "relever le téléphone" (utile en mode simulation).
+    -->
+    <div class="ecran-noir" data-ecran-noir>
+      <p>Concentration en cours…<br><small>Relève ton téléphone pour faire une pause</small></p>
+    </div>
+
+    <!--
+      MODALE DU PANIER : un panneau qui glisse du bas de l'écran.
+      Elle est DANS #app (et pas un <dialog> plein écran) pour rester dans le
+      faux téléphone sur ordinateur. Le JS (partie 4) ajoute / retire la classe
+      "ouverte" ; le CSS (partie 8) fait l'animation.
+    -->
+    <div class="modale-panier" data-modale-panier>
+      <div class="modale-fond" data-fermer-panier></div>
+      <section class="modale-feuille" role="dialog" aria-modal="true" aria-labelledby="titre-panier" tabindex="-1">
+        <span class="modale-poignee" aria-hidden="true"></span>
+        <header class="modale-entete">
+          <div>
+            <p class="modale-sur">Lofi Girl Shop · <span data-panier-compte>0</span> article(s)</p>
+            <h2 id="titre-panier">Mon panier</h2>
+          </div>
+          <button class="modale-fermer" type="button" data-fermer-panier aria-label="Fermer le panier">✕</button>
+        </header>
+
+        <!-- La liste est écrite par le JS à chaque changement -->
+        <ul class="modale-liste" data-panier-liste></ul>
+
+        <!-- Panier vide -->
+        <div class="modale-vide" data-panier-vide>
+          <span class="modale-vide-icone" aria-hidden="true">🎧</span>
+          <strong>Ton panier est vide</strong>
+          <p>Un vinyle, un sweat ou une peluche pour accompagner tes sessions ?</p>
+          <button class="bouton" type="button" data-fermer-panier>Découvrir la boutique</button>
+        </div>
+
+        <footer class="modale-pied" data-panier-pied>
+          <p class="modale-ligne"><span>Sous-total</span><span data-panier-total>0,00 €</span></p>
+          <p class="modale-ligne"><span>Livraison</span><span class="modale-offert">Offerte</span></p>
+          <button class="bouton bouton-commander" type="button" data-commander>Commander · <span data-panier-total>0,00 €</span></button>
+          <p class="modale-note">Démo : aucun paiement n'est demandé.</p>
+        </footer>
+      </section>
+    </div>
+
+    <!--
+      MODALE "MES FAVORIS" : même panneau que le panier (mêmes classes CSS).
+      Elle liste les produits dont le cœur est coché (JS partie 4).
+    -->
+    <div class="modale-panier modale-favoris" data-modale-favoris>
+      <div class="modale-fond" data-fermer-favoris></div>
+      <section class="modale-feuille" role="dialog" aria-modal="true" aria-labelledby="titre-favoris" tabindex="-1">
+        <span class="modale-poignee" aria-hidden="true"></span>
+        <header class="modale-entete">
+          <div>
+            <p class="modale-sur">Lofi Girl Shop · <span data-favoris-compte>0</span> favori(s)</p>
+            <h2 id="titre-favoris">Mes favoris</h2>
+          </div>
+          <button class="modale-fermer" type="button" data-fermer-favoris aria-label="Fermer les favoris">✕</button>
+        </header>
+
+        <ul class="modale-liste" data-favoris-liste></ul>
+
+        <div class="modale-vide">
+          <span class="modale-vide-icone" aria-hidden="true">♡</span>
+          <strong>Aucun favori pour l'instant</strong>
+          <p>Touche le cœur d'un produit pour le retrouver ici.</p>
+          <button class="bouton" type="button" data-fermer-favoris>Découvrir la boutique</button>
+        </div>
+      </section>
+    </div>
+
+    <!--
+      MODALE "MODIFIER MON PROFIL" : même panneau qui glisse du bas que le panier
+      (mêmes classes CSS). Elle ne s'ouvre QUE par le bouton "Modifier mon profil".
+      Rien n'est enregistré tant qu'on n'a pas appuyé sur "Enregistrer".
+    -->
+    <div class="modale-panier modale-profil" data-modale-profil>
+      <div class="modale-fond" data-fermer-profil></div>
+      <section class="modale-feuille" role="dialog" aria-modal="true" aria-labelledby="titre-modif" tabindex="-1">
+        <span class="modale-poignee" aria-hidden="true"></span>
+        <header class="modale-entete">
+          <div>
+            <p class="modale-sur">🌙 Mon profil</p>
+            <h2 id="titre-modif">Modifier</h2>
+          </div>
+          <button class="modale-fermer" type="button" data-fermer-profil aria-label="Fermer sans enregistrer">✕</button>
+        </header>
+
+        <form class="form-profil" data-form-profil>
+          <div class="modale-corps">
+            <!-- Aperçu en direct de ce qu'on est en train de choisir -->
+            <div class="apercu-profil">
+              <span class="avatar" data-apercu-avatar aria-hidden="true"></span>
+              <div>
+                <strong data-apercu-pseudo>Pseudo</strong>
+                <small data-apercu-perso>Lofi Girl</small>
+              </div>
+            </div>
+
+            <label class="champ-modale">Pseudo dans le chat
+              <input type="text" name="pseudo" required minlength="2" maxlength="16" autocomplete="nickname">
+            </label>
+
+            <p class="champ-modale">Mon personnage</p>
+            <div class="grille-persos" data-grille-persos></div>
+          </div>
+
+          <footer class="modale-pied">
+            <button class="bouton bouton-commander" type="submit">Enregistrer les modifications</button>
+            <button class="lien-mode" type="button" data-fermer-profil>Annuler</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+
+    <!-- OVERLAY "PROFIL MODIFIÉ" : apparaît 2 secondes après "Enregistrer" -->
+    <div class="overlay-succes" data-overlay-succes role="status" aria-live="polite">
+      <div class="overlay-carte">
+        <span class="overlay-check" aria-hidden="true">✓</span>
+        <strong>Profil modifié</strong>
+        <p>Tes modifications ont été prises en compte.</p>
+      </div>
+    </div>
+
+    <!-- Petite notification ("toast") : le JS y écrit un texte puis la fait apparaître -->
+    <div class="toast" role="status" aria-live="polite" data-toast></div>
+  </div>
+
+  <!--
+    LES LOGOS DES RÉSEAUX, dessinés une seule fois (viewBox 24×24).
+    <symbol> n'est pas affiché tout seul : il sert de "modèle" aux <use>.
+    fill="currentColor" → le logo prend la couleur du texte autour.
+  -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="logo-youtube" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
+    <symbol id="logo-instagram" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/></g><circle cx="17.6" cy="6.4" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="logo-tiktok" viewBox="0 0 24 24"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
+    <symbol id="logo-discord" viewBox="0 0 24 24"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.292a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.1.246.199.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.946 2.418-2.157 2.418z"/></symbol>
+  </svg>
+
+  <!-- Le JS est chargé à la fin : le HTML au-dessus existe déjà quand il s'exécute -->
+  <script src="js/app.js"></script>
+</body>
+</html>

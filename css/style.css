@@ -1,0 +1,1783 @@
+/* ==========================================================================
+   LOFI GIRL — APP FICTIVE : LE DESIGN
+   ==========================================================================
+   SOMMAIRE (cherchez le numéro pour sauter à une partie)
+     1. Variables (couleurs, tailles réutilisées partout)
+     2. Base (remise à zéro + le "téléphone")
+     3. Navigation entre écrans avec :target  ← la partie la plus importante
+     4. Éléments communs (en-tête, titres, boutons)
+     5. Écran Accueil
+     6. Lecteur radio + égaliseur animé + liste des lives
+     7. Écran Bureau Lofi (décor vidéo, chat, lumières, Pomodoro…)
+   7 bis. Cartes "Créer" (Accueil) + écran Plus (menus déroulants)
+     8. Écran Boutique, thème sombre (filtres et favoris en CSS pur)
+     9. Formulaire de contact (dans l'écran Plus)
+    10. Mini-lecteur, barre d'onglets, toast
+    11. Accessibilité (mouvement réduit)
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. VARIABLES
+   Une variable CSS s'écrit --nom et s'utilise avec var(--nom).
+   Changer une couleur ici la change dans toute l'app.
+   ========================================================================== */
+:root {
+  --noir: #0c0b0b;          /* fond principal */
+  --noir-2: #1a1717;        /* cartes */
+  --noir-3: #262222;        /* survol, champs */
+  --creme: #f7ecd4;         /* couleur d'accent (texte important, boutons) */
+  --vert: #2e7d57;
+  --rouge: #c8372d;
+  --texte: #ffffff;
+  --texte-doux: rgba(255, 255, 255, .62);
+  --ligne: rgba(255, 255, 255, .12);
+
+  --rayon: 18px;            /* arrondi des cartes */
+  --hauteur-onglets: 68px;
+
+  /* "safe area" : la zone à éviter sur les iPhone à encoche */
+  --safe-bas: env(safe-area-inset-bottom, 0px);
+  --safe-haut: env(safe-area-inset-top, 0px);
+
+  /* courbe d'animation douce, réutilisée partout */
+  --douceur: cubic-bezier(.2, .8, .2, 1);
+
+  /* LES POLICES : les mêmes que sur lofigirl.com
+     - Bolota pour les titres (fichier dans assets/fonts, déclaré juste en dessous) ;
+     - Gopher pour le texte (police Adobe Fonts installée sur l'ordinateur).
+     Si une police manque, le navigateur prend la suivante dans la liste :
+     Lilita One / Manrope (Google Fonts), puis une police du système. */
+  --police-titre: "Bolota", "Lilita One", sans-serif;
+  --police-texte: "Gopher", "gopher", Manrope, "Segoe UI", system-ui, sans-serif;
+}
+
+/* @font-face = "voici une police et où trouver son fichier".
+   font-display: swap → le texte s'affiche tout de suite avec la police de secours,
+   puis Bolota la remplace dès qu'elle est chargée. */
+@font-face {
+  font-family: "Bolota";
+  src: url("../assets/fonts/bolota-bold.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+
+/* ==========================================================================
+   2. BASE
+   ========================================================================== */
+
+/* box-sizing: border-box = la bordure et le padding sont COMPRIS dans la largeur.
+   Sans ça, une boîte de 100px + 10px de padding ferait 120px. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--police-texte);
+  background: var(--noir);
+  color: var(--texte);
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; }
+/* L'attribut HTML "hidden" doit toujours cacher, même si une classe met display: flex */
+[hidden] { display: none !important; }
+a { color: inherit; text-decoration: none; }
+/* Les boutons n'héritent pas de la police par défaut : on la leur donne */
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+
+/* Le "téléphone" : sur mobile il prend tout l'écran (100dvh = hauteur visible réelle) */
+#app {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--noir);
+}
+
+/* Sur un écran large (ordinateur), on dessine un faux smartphone au centre.
+   @media = "applique ces règles seulement si…" */
+@media (min-width: 600px) {
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;              /* centre horizontalement ET verticalement */
+    background: #e9e3da url("https://cdn.lofigirl.com/main.png") center / cover;
+  }
+  #app {
+    height: min(880px, calc(100dvh - 40px));
+    border-radius: 44px;
+    /* deux ombres : un "cadre" noir de 10px + une ombre portée */
+    box-shadow: 0 0 0 10px #141212, 0 30px 80px rgba(0, 0, 0, .55);
+  }
+}
+
+
+/* ==========================================================================
+   3. NAVIGATION ENTRE ÉCRANS — SANS JAVASCRIPT
+   --------------------------------------------------------------------------
+   :target = l'élément dont l'id est dans l'adresse.
+     index.html#radio  →  <section id="radio"> est la cible (:target).
+
+   Étape 1 : tous les écrans sont cachés.
+   Étape 2 : l'écran ciblé est affiché.
+   Étape 3 : si AUCUN écran n'est ciblé (on arrive sur index.html tout court),
+             on affiche l'accueil. :has() veut dire "qui contient".
+   ========================================================================== */
+.ecran {
+  position: absolute;
+  inset: 0;                             /* = top:0; right:0; bottom:0; left:0 */
+  overflow-y: auto;                     /* chaque écran défile tout seul */
+  padding: calc(var(--safe-haut) + 8px) 18px calc(var(--hauteur-onglets) + 110px + var(--safe-bas));
+  scrollbar-width: none;                /* cache la barre de défilement (Firefox) */
+  display: none;                        /* Étape 1 */
+}
+.ecran::-webkit-scrollbar { display: none; } /* idem pour Chrome / Safari */
+
+.ecran:target { display: block; animation: apparition .35s var(--douceur); }     /* Étape 2 */
+#ecrans:not(:has(.ecran:target)) #accueil { display: block; }                     /* Étape 3 */
+
+/* L'animation d'entrée : l'écran monte légèrement en apparaissant */
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+
+/* ==========================================================================
+   4. ÉLÉMENTS COMMUNS
+   ========================================================================== */
+
+/* En-tête de chaque écran : logo/titre à gauche, bouton à droite */
+.entete {
+  display: flex;                        /* aligne les enfants sur une ligne */
+  align-items: center;
+  justify-content: space-between;       /* les pousse aux deux extrémités */
+  min-height: 60px;
+}
+.logo { height: 34px; width: auto; }
+
+.titre-page {
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: 30px;
+  letter-spacing: .5px;
+}
+.titre-section {
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: 20px;
+  margin: 28px 0 12px;
+}
+.intro { color: var(--texte-doux); line-height: 1.5; margin-bottom: 20px; }
+.mention { margin-top: 32px; font-size: 12px; color: var(--texte-doux); text-align: center; }
+
+/* Bouton principal (crème sur fond sombre) */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border-radius: 999px;                 /* 999px = forme de pilule */
+  background: var(--creme);
+  color: var(--noir);
+  font-weight: 800;
+  transition: transform .15s var(--douceur), filter .2s;
+}
+.bouton:hover { filter: brightness(1.05); }
+.bouton:active { transform: scale(.96); } /* petit "enfoncement" au clic */
+
+.bouton-contour {
+  background: transparent;
+  color: var(--texte);
+  box-shadow: inset 0 0 0 1.5px var(--ligne); /* bordure dessinée à l'intérieur */
+}
+
+/* Bouton rond (panier) + pastille de compteur */
+.bouton-rond {
+  position: relative;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid var(--ligne);
+}
+.pastille {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--rouge); color: #fff;
+  font-size: 11px; font-weight: 800;
+}
+
+/* Contour visible au clavier (Tab) : important pour l'accessibilité */
+:focus-visible { outline: 2px solid var(--creme); outline-offset: 3px; }
+
+
+/* ==========================================================================
+   5. ÉCRAN ACCUEIL
+   ========================================================================== */
+
+/* Le "hero" : image + texte posé dessus */
+.hero {
+  position: relative;                   /* repère pour le texte en position absolute */
+  border-radius: 26px;
+  overflow: hidden;                     /* coupe l'image aux coins arrondis */
+  aspect-ratio: 4 / 5;                  /* garde toujours la même proportion */
+}
+.hero img { width: 100%; height: 100%; object-fit: cover; } /* l'image remplit sans se déformer */
+.hero-texte {
+  position: absolute; inset: auto 0 0 0; /* collé en bas */
+  padding: 70px 20px 22px;
+  /* dégradé noir en bas pour que le texte reste lisible */
+  background: linear-gradient(transparent, rgba(0, 0, 0, .85));
+}
+.sur-titre { color: #ff6b5e; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+.hero h1 {
+  font-family: var(--police-titre);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.05;
+  margin-bottom: 16px;
+}
+
+/* Carrousel horizontal : on défile au doigt, et les cartes "s'aimantent" (scroll-snap) */
+.carrousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -18px; padding: 0 18px 4px; /* déborde jusqu'aux bords de l'écran */
+  scrollbar-width: none;
+}
+.carrousel::-webkit-scrollbar { display: none; }
+.carte-live {
+  flex: 0 0 72%;                        /* chaque carte fait 72% de la largeur */
+  scroll-snap-align: start;
+  text-align: left;
+}
+.carte-live img {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 14px; margin-bottom: 8px;
+  transition: transform .3s var(--douceur);
+}
+.carte-live:hover img { transform: scale(1.02); }
+.carte-live strong { display: block; font-size: 15px; }
+.carte-live small { color: var(--texte-doux); }
+
+/* Les 6 radios préférées : grille de 3 colonnes × 2 lignes, vignettes carrées */
+.grille-favorites {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+}
+.carte-favorite { text-align: left; min-width: 0; cursor: pointer; }
+.favorite-image {
+  position: relative; display: block;
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--ligne);
+  margin-bottom: 7px;
+  transition: border-color .2s, transform .15s var(--douceur);
+}
+.favorite-image img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+/* Le bouton ▶ crème, en bas à droite de la vignette */
+.favorite-play {
+  position: absolute; right: 6px; bottom: 6px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--creme); color: var(--noir);
+  font-size: 10px; padding-left: 2px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+}
+.carte-favorite strong {
+  font-size: 12px; line-height: 1.25;
+  /* 2 lignes maximum, puis « … » */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.carte-favorite small { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11px; color: var(--texte-doux); }
+.carte-favorite small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--rouge); }
+.carte-favorite:active .favorite-image { transform: scale(.96); }
+@media (hover: hover) { .carte-favorite:hover .favorite-image { border-color: var(--creme); } }
+
+/* Petit sous-titre sous le titre d'un écran (ex. le nom du live choisi) */
+.sous-titre-page { color: var(--texte-doux); font-size: 13px; font-weight: 600; margin-top: -2px; }
+.ecran-scene .sous-titre-page { color: var(--creme); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+
+
+/* ==========================================================================
+   6. LECTEUR RADIO ET LISTE DES LIVES
+   ========================================================================== */
+
+/* Le lecteur est une GRILLE : pochette à gauche, infos à droite, commandes en dessous,
+   puis le Pomodoro et le menu "Choisir un live" sur toute la largeur */
+.lecteur {
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+  grid-template-areas:
+    "pochette infos egaliseur"
+    "commandes commandes commandes"
+    "pomo pomo pomo"
+    "choix choix choix";
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 24px;
+  background: linear-gradient(140deg, #1d3b2e, var(--noir-2));
+  border: 1px solid var(--ligne);
+}
+.pochette { grid-area: pochette; width: 84px; height: 84px; object-fit: cover; border-radius: 14px; }
+.lecteur-infos { grid-area: infos; min-width: 0; display: grid; gap: 2px; cursor: pointer; }
+.lecteur-infos small { color: var(--texte-doux); font-size: 12px; }
+.lecteur-infos strong, .lecteur-infos span {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* "…" si trop long */
+}
+.lecteur-infos span { color: var(--texte-doux); font-size: 14px; }
+.lecteur-commandes { grid-area: commandes; display: flex; align-items: center; gap: 16px; }
+
+/* Bouton lecture : l'icône ▶ ou ❚❚ est ajoutée par le CSS avec ::before
+   selon que <body> a la classe "en-lecture" (posée par le JS). */
+.bouton-play {
+  width: 52px; height: 52px; flex: none;
+  border-radius: 50%;
+  background: var(--creme); color: var(--noir);
+  font-size: 18px; font-weight: 800;
+  transition: transform .15s var(--douceur);
+}
+.bouton-play:active { transform: scale(.92); }
+.bouton-play::before { content: "▶"; }
+body.en-lecture .bouton-play::before { content: "❚❚"; }
+body.chargement .bouton-play::before { content: "…"; }
+
+/* Curseur de volume */
+.volume { flex: 1; display: flex; align-items: center; gap: 8px; }
+.volume input { flex: 1; accent-color: var(--creme); } /* accent-color colore les contrôles natifs */
+
+/* Égaliseur : 4 barres qui rebondissent. Chaque barre a un délai différent. */
+.egaliseur { grid-area: egaliseur; display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+.egaliseur i {
+  width: 4px; height: 20%;
+  border-radius: 2px;
+  background: var(--creme);
+}
+body.en-lecture .egaliseur i { animation: rebond .9s ease-in-out infinite alternate; }
+.egaliseur i:nth-child(2) { animation-delay: -.3s; }
+.egaliseur i:nth-child(3) { animation-delay: -.6s; }
+.egaliseur i:nth-child(4) { animation-delay: -.15s; }
+@keyframes rebond {
+  from { height: 20%; }
+  to   { height: 100%; }
+}
+
+/* LISTE DES LIVES : une grille de 2 lignes qui défile à l'horizontale.
+   grid-auto-flow: column → les cartes se rangent colonne par colonne,
+   donc les 22 lives tiennent sur 2 rangées qu'on fait glisser au doigt. */
+.liste-lives {
+  position: relative;                   /* repère pour offsetLeft (JS) */
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 44%;               /* un peu plus de 2 cartes visibles : on devine qu'il y en a d'autres */
+  gap: 12px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 14px;
+  margin: 12px -14px 0; padding: 2px 14px 4px;   /* va jusqu'aux bords de la carte du lecteur */
+  scrollbar-width: none;
+}
+.liste-lives::-webkit-scrollbar { display: none; }
+
+/* LE MENU "CHOISIR UN LIVE" (<details>) : fermé, on ne voit que la ligne de titre */
+.choix-live { grid-area: choix; border-top: 1px solid var(--ligne); padding-top: 12px; }
+.choix-live summary {
+  display: flex; align-items: center;
+  font-family: var(--police-titre); font-size: 17px;
+  cursor: pointer;
+  list-style: none;                     /* enlève le petit triangle du navigateur… */
+}
+.choix-live summary::-webkit-details-marker { display: none; }
+/* …et on met notre flèche à droite, qui se retourne quand le menu est ouvert */
+.choix-live summary::after {
+  content: "▾";
+  margin-left: auto;
+  font-family: var(--police-texte); color: var(--creme);
+  transition: transform .25s var(--douceur);
+}
+.choix-live[open] summary::after { transform: rotate(180deg); }
+.choix-live[open] .liste-lives { animation: apparition .3s var(--douceur); }
+.carte-station {
+  position: relative;
+  display: grid; gap: 2px;
+  scroll-snap-align: start;
+  text-align: left;
+  min-width: 0;
+}
+.carte-station img {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 4px;
+  outline: 2px solid transparent; outline-offset: 2px;
+  transition: outline-color .2s, transform .3s var(--douceur);
+}
+.carte-station:active img { transform: scale(.96); }
+.carte-station strong, .carte-station small {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.carte-station strong { font-size: 13px; }
+.carte-station small { color: var(--texte-doux); font-size: 11px; }
+/* Le live en cours (classe "active" posée par le JS) : contour + badge */
+.carte-station.active img { outline-color: var(--creme); }
+.carte-station.active::after {
+  content: "● en cours";
+  position: absolute; top: 6px; left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--rouge); color: #fff;
+  font-size: 10px; font-weight: 800;
+}
+.compte-lives { font-family: var(--police-texte); font-size: 12px; color: var(--texte-doux); margin-left: 6px; }
+/* Sur le Bureau, le lecteur est posé sur le décor : verre dépoli (on devine le décor derrière) */
+.ecran-scene .lecteur {
+  position: relative;
+  background: linear-gradient(140deg, rgba(29, 59, 46, .78), rgba(14, 12, 20, .72));
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border-color: rgba(255, 255, 255, .14);
+}
+
+
+/* ==========================================================================
+   7. ÉCRAN BUREAU LOFI (DÉCOR, LUMIÈRES, POMODORO…)
+   ========================================================================== */
+
+/* L'écran Focus est plein écran : pas de défilement, la scène remplit tout */
+/* L'écran Focus défile : la vidéo est en haut, le reste glisse en dessous */
+.ecran-scene { background: #0b0d18; }
+
+/* Espace sous la vidéo. La scène fait 112,5 % de la largeur de l'écran en hauteur
+   (200 % de large × 9/16). cqw = 1 % de la largeur du "conteneur" #app
+   (voir container-type plus bas). On remonte un peu pour que la carte chevauche la vidéo. */
+#app { container-type: inline-size; }
+.scene-espace { height: calc(112.5cqw - 200px); }
+
+/* ---- LE HAUT DU BUREAU : TOUT EST POSÉ SUR LE DÉCOR ----
+   Les marges négatives annulent le padding de l'écran : le bloc touche
+   le haut et les bords, comme une image de fond plein écran.
+   overflow: clip coupe le flou qui déborde, sans créer de zone défilable. */
+.bureau-haut {
+  position: relative;
+  margin: calc(-1 * (var(--safe-haut) + 8px)) -18px 0;
+  padding: calc(var(--safe-haut) + 8px) 18px 22px;
+  overflow: clip;
+}
+/* Tout le contenu passe AU-DESSUS du décor */
+.bureau-haut > :not(.scene-cadre) { position: relative; z-index: 1; }
+
+/* SOUS la vidéo : la miniature du live (--fond, écrite par le JS), floutée.
+   Elle se voit pendant que la vidéo charge, et tout en bas, derrière le lecteur,
+   là où la vidéo (remontée de --haut %) s'arrête. */
+.bureau-haut::before {
+  content: "";
+  position: absolute; inset: -30px -30px auto;
+  /* --h-decor = hauteur du haut du Bureau, liste FERMÉE (mesurée par le JS).
+     Hauteur figée : quand la liste s'ouvre, le décor ne grandit pas et ne se re-floute pas. */
+  height: calc(var(--h-decor, 100%) + 30px);
+  z-index: 0;
+  background: var(--fond, none) calc(var(--cadre, 51) * 1%) top / cover no-repeat;
+  filter: blur(18px) brightness(.6) saturate(1.2);
+}
+/* …et en bas du décor, un fondu vers la couleur de fond de l'écran : pas de bord net */
+.bureau-haut::after {
+  content: "";
+  position: absolute; left: 0; right: 0; height: 90px;
+  top: calc(var(--h-decor, 100%) - 90px);
+  background: linear-gradient(transparent, #0b0d18);
+  pointer-events: none;
+}
+
+/* ---- COMPTEURS ---- */
+/* Les 2 pastilles + le badge "démo" tiennent sur une seule ligne */
+.compteurs { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.compteur {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(14, 12, 20, .6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .14);
+  font-size: 12px;
+}
+.compteur b { font-variant-numeric: tabular-nums; }
+/* Le badge "démo" est épinglé dans le coin de la pastille (position absolute),
+   il ne prend donc pas de place sur la ligne */
+.compteur { position: relative; }
+.compteur .etiquette-demo {
+  position: absolute; top: -8px; right: -4px;
+  background: var(--creme); color: var(--noir);
+  font-size: 9px;
+}
+.compteur small, .etiquette-demo {
+  font-size: 10px; font-weight: 800; text-transform: uppercase;
+  padding: 1px 6px; border-radius: 6px;
+  background: rgba(255, 255, 255, .12); color: var(--texte-doux);
+  font-family: var(--police-texte); letter-spacing: .3px; vertical-align: middle;
+}
+/* Le point rouge "en direct" qui pulse */
+.point-live { width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* ---- BLOCS (concentration, progression, chat) ---- */
+.bloc {
+  margin-top: 16px;
+  padding: 4px 16px 16px;
+  border-radius: 24px;
+  background: var(--noir-2);
+  border: 1px solid var(--ligne);
+}
+.bloc .titre-section { margin: 14px 0 8px; }
+.bloc-texte { color: var(--texte-doux); line-height: 1.5; font-size: 14px; }
+.bloc-texte strong { color: var(--texte); }
+.bloc-note { color: var(--texte-doux); font-size: 12px; margin-top: 10px; }
+.bloc-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* État du mode concentration : le texte change de couleur selon les classes du body */
+.etat-concentration {
+  margin-top: 12px; padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--noir-3);
+  font-weight: 800; font-size: 14px;
+}
+body.mode-concentration .etat-concentration { color: #6fd3a0; }
+body.mode-concentration [data-concentration] { background: transparent; color: var(--texte); box-shadow: inset 0 0 0 1.5px var(--ligne); }
+
+/* L'écran noir : caché par défaut, il recouvre TOUT quand le téléphone est retourné */
+.ecran-noir {
+  position: absolute; inset: 0;
+  z-index: 50;                          /* au-dessus des onglets et du mini-lecteur */
+  display: grid; place-items: center;
+  background: #000;
+  color: rgba(255, 255, 255, .25);
+  text-align: center; font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .8s ease;
+}
+.ecran-noir small { font-weight: 400; }
+body.face-cachee .ecran-noir { opacity: 1; pointer-events: auto; }
+
+/* ---- PROGRESSION : tuiles ---- */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats div { padding: 12px; border-radius: 14px; background: var(--noir-3); }
+.stats dt { font-size: 12px; color: var(--texte-doux); font-weight: 700; }
+.stats dd { font-family: var(--police-titre); font-size: 24px; margin-top: 2px; }
+
+/* ---- OBJECTIFS (du jour sur l'Accueil, de la semaine dans le Profil) ----
+   Une ligne par objectif : pastille emoji, texte, "valeur / but", barre.
+   --part (0 à 1) est écrite par le JS. Atteint → pastille crème avec ✓. */
+.objectifs-entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.objectifs-compte {
+  flex: none; margin-top: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(247, 236, 212, .1); color: var(--creme);
+  font-size: 12px; font-weight: 800;
+}
+.objectifs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.objectif {
+  display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 14px; background: var(--noir-3);
+}
+.objectif-icone {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 18px;
+  background: rgba(255, 255, 255, .06);
+}
+.objectif-infos { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; }
+.objectif-infos strong { font-size: 14px; }
+.objectif-infos span { font-size: 12px; color: var(--texte-doux); font-weight: 700; white-space: nowrap; }
+.objectif-barre { grid-column: 1 / -1; display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.objectif-barre::before { content: ""; display: block; height: 100%; width: calc(var(--part) * 100%); background: rgba(247, 236, 212, .55); border-radius: 3px; transition: width .6s var(--douceur); }
+.objectif.atteint .objectif-icone { background: var(--creme); color: var(--noir); font-weight: 900; }
+.objectif.atteint .objectif-infos span { color: var(--creme); }
+.objectif.atteint .objectif-barre::before { background: var(--creme); }
+
+/* Mes objectifs perso : le rond est un bouton à cocher, une croix à droite */
+.objectif-perso { grid-template-columns: 40px 1fr auto; }
+button.objectif-icone {
+  border: 1.5px dashed rgba(247, 236, 212, .5);
+  color: var(--noir); font: inherit; font-weight: 900; cursor: pointer;
+  transition: transform .15s var(--douceur), background .2s;
+}
+button.objectif-icone:active { transform: scale(.88); }
+.objectif-perso.atteint button.objectif-icone { border-style: solid; border-color: var(--creme); }
+.objectif-perso.atteint .objectif-infos strong { text-decoration: line-through; opacity: .7; }
+.objectif-suppr {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: none; border: 0;
+  color: var(--texte-doux); font: inherit; font-size: 12px; cursor: pointer;
+}
+.objectif-suppr:hover { color: var(--texte); background: rgba(255, 255, 255, .08); }
+
+/* Ligne "écrire + bouton +" (objectifs perso et carnet) */
+.ajout-ligne { display: flex; gap: 8px; margin-top: 10px; }
+.ajout-ligne input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06); border: 1px dashed var(--ligne);
+  font-size: 14px;
+}
+.ajout-ligne input:focus { outline: none; border-style: solid; border-color: var(--creme); }
+.ajout-ligne button {
+  flex: none; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--creme); color: var(--noir); border: 0;
+  font: inherit; font-size: 22px; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.ajout-ligne button:active { transform: scale(.92); }
+
+/* ---- MON CARNET (Plus) : une page de cahier ligné couleur crème ---- */
+.carnet {
+  --interligne: 34px;
+  position: relative;
+  padding: 0 12px 14px 44px;            /* en haut : 0, pour que les tâches tombent pile sur les lignes */
+  border-radius: 16px;
+  color: #3b2f2a;
+  /* les lignes bleues du cahier + la marge rouge à gauche */
+  background:
+    linear-gradient(90deg, transparent 33px, rgba(214, 92, 80, .55) 33px 35px, transparent 35px),
+    repeating-linear-gradient(transparent 0 calc(var(--interligne) - 1px), rgba(84, 120, 170, .28) calc(var(--interligne) - 1px) var(--interligne)),
+    #f7ecd4;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+}
+.carnet-liste { list-style: none; margin: 0; padding: 0; }
+.tache { display: flex; align-items: center; min-height: var(--interligne); }
+.tache label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.tache input {
+  appearance: none; flex: none;
+  width: 18px; height: 18px; border-radius: 5px;
+  border: 2px solid #3b2f2a; display: grid; place-items: center; cursor: pointer;
+}
+.tache input:checked { background: #3b2f2a; }
+.tache input:checked::after { content: "✓"; color: #f7ecd4; font-size: 12px; font-weight: 900; }
+.tache input:focus-visible { outline: 2px solid #d65c50; outline-offset: 2px; }
+.tache span { font-size: 15px; font-weight: 700; line-height: var(--interligne); overflow-wrap: anywhere; }
+.tache.faite span { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .5; }
+.carnet .objectif-suppr { color: rgba(59, 47, 42, .55); }
+.carnet .objectif-suppr:hover { color: #3b2f2a; background: rgba(59, 47, 42, .1); }
+.carnet-vide { display: none; min-height: var(--interligne); line-height: var(--interligne); font-style: italic; opacity: .6; }
+#bloc-carnet.vide .carnet-vide { display: block; }
+.carnet .ajout-ligne input { background: rgba(255, 255, 255, .5); border-color: rgba(59, 47, 42, .35); color: #3b2f2a; }
+.carnet .ajout-ligne input::placeholder { color: rgba(59, 47, 42, .55); }
+.carnet .ajout-ligne input:focus { border-color: #3b2f2a; }
+.carnet .ajout-ligne button { background: #3b2f2a; color: #f7ecd4; }
+.carnet-effacer { display: none; background: none; border: 0; font: inherit; cursor: pointer; }
+#bloc-carnet.a-des-faites .carnet-effacer { display: block; }
+.lien-profil-stats { display: block; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--creme); }
+
+/* ---- PROGRESSION : graphique en barres (CSS pur) ---- */
+.graphique {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);  /* 7 colonnes = 7 jours */
+  align-items: end;                       /* les barres partent du bas */
+  gap: 8px;
+  height: 130px;
+  margin-top: 14px;
+}
+.graphique .barre { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 6px; text-align: center; font-size: 11px; color: var(--texte-doux); }
+.graphique .barre i {
+  align-self: end;
+  /* --h vient du JS : 0 = pas de travail, 1 = le jour le plus travaillé.
+     max(4px, …) garde une petite barre visible même à 0 */
+  height: max(4px, calc(var(--h) * 100%));
+  border-radius: 6px 6px 3px 3px;
+  background: rgba(247, 236, 212, .35);
+  transition: height .6s var(--douceur);
+}
+.graphique .barre.aujourdhui i { background: var(--creme); }
+.graphique .barre.aujourdhui { color: var(--creme); font-weight: 800; }
+
+/* Chaque barre est un bouton : au clic (.choisie), une bulle apparaît au-dessus
+   avec le nombre de sessions du jour. padding-top laisse la place à la bulle
+   au-dessus de la barre la plus haute. */
+.graphique { height: 168px; padding-top: 42px; }
+.graphique .barre { background: none; border: 0; padding: 0; font: inherit; color: var(--texte-doux); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.graphique .barre i { position: relative; }
+.graphique .barre.choisie i { background: #f0b46a; box-shadow: 0 0 14px rgba(240, 180, 106, .45); }
+.graphique .barre.choisie { color: #f0b46a; font-weight: 800; }
+.bulle-barre {
+  position: absolute; bottom: calc(100% + 7px); left: 50%;
+  translate: -50% 4px;
+  display: grid; gap: 1px;
+  padding: 6px 9px; border-radius: 10px;
+  background: var(--creme); color: var(--noir);
+  font-size: 11.5px; font-weight: 800; font-style: normal; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease, translate .25s var(--douceur);
+}
+.bulle-barre small { font-size: 10px; font-weight: 700; color: #6b5f52; }
+/* la petite pointe sous la bulle */
+.bulle-barre::after {
+  content: ""; position: absolute; top: 100%; left: 50%;
+  translate: -50% 0;
+  border: 5px solid transparent; border-top-color: var(--creme);
+}
+.barre.choisie .bulle-barre { opacity: 1; translate: -50% 0; }
+/* aux deux bords, la bulle s'aligne sur la barre pour ne pas sortir de la carte */
+.barre:first-child .bulle-barre { left: 0; translate: 0 4px; }
+.barre:first-child.choisie .bulle-barre { translate: 0 0; }
+.barre:first-child .bulle-barre::after { left: 12px; }
+.barre:last-child .bulle-barre { left: auto; right: 0; translate: 0 4px; }
+.barre:last-child.choisie .bulle-barre { translate: 0 0; }
+.barre:last-child .bulle-barre::after { left: auto; right: 7px; translate: 0 0; }
+
+/* ---- CHAT POSÉ SUR LE DÉCOR (côté droit) ----
+   Il occupe le côté droit, entre le titre et les compteurs.
+   Pas de fond : le texte a une ombre pour rester lisible sur le live.
+   Les lumières du Pomodoro sont placées hors de cette zone. */
+/* ".bureau-haut > .chat-flottant" : plus précis que ".bureau-haut > :not(…)",
+   donc ces valeurs gagnent. Sans ça, le chat passait SOUS l'espace vide
+   (.scene-espace) : on ne pouvait ni le faire défiler, ni écrire dedans. */
+.bureau-haut > .chat-flottant {
+  position: absolute;
+  z-index: 2;
+  /* du dessous du titre… */
+  top: calc(var(--safe-haut) + 110px);
+  /* …jusqu'au-dessus du badge "démo" des compteurs (même calcul que .scene-espace) */
+  height: calc(112.5cqw - 256px);
+  right: 12px;
+  width: 40%;
+  display: flex; flex-direction: column;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .6);
+  /* GLISSER POUR CACHER (JS partie 9) : pan-y = le navigateur garde le
+     défilement vertical de la liste, le JS reçoit les glissés horizontaux.
+     --glisse = de combien le doigt a poussé le chat vers la droite. */
+  touch-action: pan-y;
+  translate: var(--glisse, 0px) 0;
+  opacity: calc(1 - var(--glisse, 0px) / 260px);
+  transition: translate .4s cubic-bezier(.32, .72, 0, 1), opacity .3s;
+}
+/* Pendant que le doigt bouge : le chat le suit sans retard */
+.bureau-haut > .chat-flottant.glisse-en-cours { transition: none; }
+/* Caché : il sort complètement par la droite et ne bloque plus rien */
+body.chat-cache .bureau-haut > .chat-flottant {
+  translate: calc(100% + 24px) 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* La languette 💬 collée au bord droit, pour faire revenir le chat */
+.bureau-haut > .chat-languette {   /* même astuce de précision que le chat */
+  position: absolute; z-index: 3;
+  right: 0;
+  top: calc(var(--safe-haut) + 150px);
+  display: flex; align-items: center; gap: 4px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 14px 0 0 14px;
+  background: rgba(10, 8, 14, .55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .18); border-right: 0;
+  color: var(--creme); font: inherit; font-size: 15px; cursor: pointer;
+  translate: 110% 0;                                   /* rangée hors de l'écran… */
+  transition: translate .35s cubic-bezier(.32, .72, 0, 1);
+}
+.chat-languette small { font-size: 10px; font-weight: 800; }
+body.chat-cache .chat-languette { translate: 0 0; }    /* …elle sort quand le chat est caché */
+.chat-titre { font-size: 10px; font-weight: 800; color: rgba(255, 255, 255, .75); margin-bottom: 2px; }
+.chat-titre .etiquette-demo { font-size: 8px; padding: 0 4px; text-shadow: none; }
+.chat {
+  flex: 1; min-height: 0;
+  list-style: none;
+  display: flex; flex-direction: column; gap: 3px;
+  overflow-y: auto;                       /* la liste défile toute seule */
+  scrollbar-width: none;
+  /* Les anciens messages s'effacent vers le haut (masque en dégradé) */
+  -webkit-mask-image: linear-gradient(transparent, #000 40%);
+  mask-image: linear-gradient(transparent, #000 40%);
+}
+.chat::-webkit-scrollbar { display: none; }
+/* margin-top: auto sur le 1er message = les messages sont collés en bas, comme un vrai chat */
+.chat li:first-child { margin-top: auto; }
+.chat li { font-size: 11.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.chat time { display: none; }             /* pas la place pour l'heure ici */
+.chat b { color: #f2b679; margin-right: 4px; }
+.chat li.moi b { color: #6fd3a0; }
+/* Le formulaire tient sur une ligne : un champ (pseudo OU message) + le bouton */
+.chat-form { display: flex; gap: 4px; margin-top: 5px; }
+.chat-form input {
+  flex: 1; min-width: 0;
+  height: 30px; padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(10, 8, 14, .45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .18);
+  font-size: 13px;
+}
+.chat-form input::placeholder { color: rgba(255, 255, 255, .6); }
+.chat-form input:focus { outline: none; border-color: var(--creme); }
+.chat-form button {
+  flex: none; width: 26px; height: 26px; align-self: center;
+  border-radius: 50%;
+  background: var(--creme); color: var(--noir);
+  font-size: 11px; font-weight: 800; text-shadow: none;
+}
+/* Pas connecté : à la place du champ, un lien vers l'onglet Profil */
+.chat-connexion {
+  display: none;
+  margin-top: 5px; padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(10, 8, 14, .45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .18);
+  font-size: 12px; font-weight: 800; color: var(--creme);
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body:not(.connecte) .chat-form { display: none; }
+body:not(.connecte) .chat-connexion { display: block; }
+
+.ecran-scene .entete { position: relative; z-index: 1; }  /* au-dessus de la scène */
+.ecran-scene .titre-page { text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
+
+/* ---- LA SCÈNE (cadrage téléphone) ----
+   L'image est en paysage (16/9), l'écran en portrait : on ne peut pas tout montrer.
+   La vidéo descend jusqu'en bas de "Choisir un live" : elle est donc bien plus
+   large que l'écran, et on n'en voit qu'une bande verticale.
+   Quelle bande ? Ça dépend du live : la variable --cadre (écrite par le JS,
+   une valeur par live) = la position, en % de l'image, du milieu de l'écran.
+   Avec --cadre: 51, le personnage qui est à 51 % de l'image est au centre. */
+/* Le cadre qui découpe la vidéo. overflow: clip coupe ce qui dépasse SANS créer
+   de zone défilable : rien ne peut faire glisser l'écran sur le côté. */
+.scene-cadre {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  /* Format téléphone : une hauteur FIXE, calculée sur la largeur de l'écran
+     (112.5cqw = 2 × la hauteur d'une vidéo 16/9 en pleine largeur).
+     Elle ne dépend pas du contenu : ouvrir "Choisir un live" ne zoome plus la vidéo. */
+  height: 112.5cqw;
+  overflow: clip;
+  z-index: 0;
+}
+/* La vidéo prend toute la hauteur du cadre ; sa largeur suit le format 16/9.
+   --cadre choisit quelle partie on voit (le personnage au centre). */
+.scene {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  /* calc() transforme le nombre --cadre en pourcentage négatif : 51 → -51 % */
+  transform: translateX(calc(var(--cadre, 51) * -1%));
+  /* le bas de la vidéo se fond dans le décor flouté qui continue dessous,
+     jusqu'à la fin de "Choisir un live" */
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+.scene iframe {
+  display: block;
+  width: 100%; height: 100%;
+  border: 0;
+  pointer-events: none;               /* les doigts "traversent" la vidéo : on ne peut pas la mettre en pause par erreur */
+  filter: brightness(.88);
+  transition: filter 1.2s ease;       /* la pièce s'éclaire doucement au démarrage */
+}
+body.pomo-actif .scene iframe { filter: brightness(1); }
+
+/* Dégradé sombre en haut : le titre reste lisible
+   (le fondu du bas est fait par le masque de .scene-cadre) */
+.scene::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, .4), transparent 22%);
+}
+
+/* ---- LES FENÊTRES QUI S'ALLUMENT ----
+   Chaque fenêtre lit sa position dans --x et --y (écrites dans le HTML,
+   en % de l'image). Une seule règle CSS sert donc pour les 6 fenêtres.
+   Éteinte : opacity 0. Allumée : on l'affiche avec un halo (box-shadow). */
+.fenetre-allumee {
+  position: absolute;
+  left: var(--x); top: var(--y);
+  /* --x / --y = le CENTRE de la fenêtre ; translate(-50 %) recentre le rectangle.
+     --l / --h = la taille des fenêtres du décor (écrite par le JS) */
+  width: var(--l, .7%); height: var(--h, 1.4%);
+  transform: translate(-50%, -50%);
+  border-radius: 1px;
+  background: #ffd98a;
+  box-shadow: 0 0 6px 2px rgba(255, 200, 110, .75), 0 0 22px 8px rgba(255, 190, 90, .3);
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+/* LES LAMPES (relaxing jazz, dark ambient) : pas un rectangle mais un grand
+   halo rond, centré sur la lampe (translate -50 %), avec un dégradé radial.
+   mix-blend-mode: screen → la lumière s'ajoute à l'image au lieu de la cacher. */
+.fenetre-allumee.lampe,
+.fenetre-allumee.lampe-froide {
+  width: 6%; height: 11%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, .95), rgba(255, 170, 80, .45) 45%, transparent);
+}
+/* Le lampadaire de dark ambient : bleuté et plus grand, il "s'allume un peu plus" */
+.fenetre-allumee.lampe-froide {
+  width: 4%; height: 7%;
+  background: radial-gradient(closest-side, rgba(220, 250, 255, 1), rgba(90, 210, 255, .6) 40%, transparent);
+}
+
+/* Le JS ajoute la classe "allumee" à la fenêtre choisie au hasard,
+   seulement pendant que le minuteur tourne */
+body.pomo-actif .fenetre-allumee.allumee {
+  opacity: 1;
+  /* "allumage" : petit clignotement comme une vraie ampoule, puis légère respiration */
+  animation: allumage 1.2s steps(1) 1, respiration 4s ease-in-out 1.2s infinite;
+}
+@keyframes allumage {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  25%  { opacity: .2; }
+  40%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes respiration {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .8; }
+}
+
+/* ---- LE POMODORO, EN VERSION FINE DANS LE LECTEUR ----
+   Même aspect que la grande carte d'avant (verre, crème, points, barre),
+   mais rangé sur 4 lignes fines à l'intérieur du lecteur. */
+.pomo-mini {
+  grid-area: pomo;
+  display: grid; gap: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: rgba(10, 8, 14, .35);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+
+.pomo-haut { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; }
+.pomo-compte { color: var(--texte-doux); }
+
+/* Ligne 2 : le temps à gauche, les boutons à droite */
+.pomo-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pomo-temps {
+  font-family: var(--police-titre);
+  font-size: 32px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;  /* chiffres de même largeur : le texte ne "saute" pas */
+}
+
+/* Barre de progression : le JS donne --progression entre 0 et 1,
+   scaleX() l'utilise pour étirer la barre de 0 % à 100 %. */
+.pomo-barre { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.pomo-barre i {
+  display: block; height: 100%;
+  background: var(--creme);
+  transform-origin: left;
+  transform: scaleX(var(--progression, 0));
+  transition: transform 1s linear;
+}
+
+/* Ligne 4 : les 8 points (sessions) à gauche, le choix des durées à droite */
+.pomo-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pomo-points { display: flex; gap: 5px; }
+.pomo-points i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .4); }
+.pomo-points i.fait { background: var(--creme); border-color: var(--creme); }
+
+/* En pause, l'accent passe au vert menthe */
+#bureau.pause .pomo-barre i,
+#bureau.pause .pomo-points i.fait { background: #6fd3a0; border-color: #6fd3a0; }
+#bureau.pause [data-pomo-phase] { color: #6fd3a0; }
+
+/* Les 4 petits boutons ronds */
+.pomo-commandes { display: flex; gap: 6px; }
+.pomo-bouton {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .16);
+  font-size: 12px;
+  transition: transform .15s var(--douceur), background .2s;
+}
+.pomo-bouton:hover { background: rgba(255, 255, 255, .18); }
+.pomo-bouton:active { transform: scale(.9); }
+/* Le bouton lecture : l'icône vient du CSS selon l'état (comme pour la radio) */
+.pomo-play { background: var(--creme); color: var(--noir); font-weight: 800; }
+.pomo-play:hover { background: var(--creme); filter: brightness(1.05); }
+.pomo-play::before { content: "▶"; }
+body.pomo-actif .pomo-play::before { content: "❚❚"; }
+
+/* Choix des durées : petites pastilles */
+.choix-mode { border: 0; display: flex; gap: 6px; }
+.choix-mode legend { position: absolute; width: 1px; height: 1px; overflow: hidden; } /* caché mais lu par les lecteurs d'écran */
+.choix-mode label {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  font-size: 11px; font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.choix-mode input { position: absolute; opacity: 0; } /* on cache le rond, on garde le label */
+/* :has(input:checked) = "le label qui contient la case cochée" */
+.choix-mode label:has(input:checked) { background: var(--creme); color: var(--noir); }
+.choix-mode label:has(input:focus-visible) { outline: 2px solid var(--creme); outline-offset: 3px; }
+
+
+/* ==========================================================================
+   7 bis. CARTES "CRÉER" (Accueil) ET ÉCRAN PLUS (droits d'auteur, contact)
+   ========================================================================== */
+
+/* Accueil : le Générateur et le Studio côte à côte, 2 colonnes */
+.grille-creer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grille-creer .carte-officielle { margin: 0; }
+.grille-creer .carte-officielle img { aspect-ratio: 3 / 4; }
+.grille-creer .carte-officielle-texte { padding: 50px 12px 12px; gap: 4px; }
+.grille-creer .carte-officielle strong { font-size: 18px; }
+.grille-creer .carte-officielle small { font-size: 11.5px; }
+.grille-creer .carte-officielle .bouton { margin-top: 4px; padding: 8px 14px; font-size: 13px; }
+
+/* Plus et Profil : les MENUS DÉROULANTS (<details class="bloc deroulant">).
+   Fermés, on ne voit que le titre et un "+" ; ouverts, le "+" devient "×". */
+.deroulant > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+}
+.deroulant > summary::-webkit-details-marker { display: none; }
+.deroulant > summary::after {
+  content: "+";
+  font-size: 26px; line-height: 1; color: var(--creme);
+  transition: transform .25s var(--douceur);
+}
+.deroulant[open] > summary::after { transform: rotate(45deg); }
+.deroulant > summary .titre-section { margin: 14px 0; }
+.deroulant[open] > summary .titre-section { margin-bottom: 8px; }
+.deroulant:not([open]) { padding-bottom: 4px; }   /* fermé : juste la ligne du titre */
+/* le contenu apparaît en douceur quand on ouvre */
+.deroulant[open] > :not(summary) { animation: apparition .3s var(--douceur); }
+/* Profil, "Objectifs hebdo" : le compteur "3 / 4 ✓" se range juste avant le "+" */
+.deroulant > summary.objectifs-entete { gap: 10px; }
+.deroulant > summary.objectifs-entete .objectifs-compte { margin: 0 0 0 auto; }
+.carte-officielle {
+  position: relative;
+  display: block;
+  border-radius: 22px;
+  overflow: hidden;
+  margin: 6px 0 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+}
+.carte-officielle img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+/* Le texte est posé sur l'image, avec un dégradé sombre pour rester lisible */
+.carte-officielle-texte {
+  position: absolute; inset: auto 0 0 0;
+  display: grid; gap: 6px; justify-items: start;
+  padding: 60px 16px 16px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .85) 45%);
+}
+.carte-officielle strong { font-family: var(--police-titre); font-weight: 400; font-size: 24px; }
+.carte-officielle small { color: var(--creme); font-size: 13px; line-height: 1.4; }
+.carte-officielle .bouton { margin-top: 6px; padding: 11px 18px; }
+
+/* Sommaire en haut de l'écran Plus : des pastilles qui défilent à l'horizontale */
+.sommaire { display: flex; gap: 8px; overflow-x: auto; margin: 4px -18px 0; padding: 0 18px 4px; scrollbar-width: none; }
+.sommaire::-webkit-scrollbar { display: none; }
+.sommaire button {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--noir-2);
+  border: 1px solid var(--ligne);
+  font-size: 13px; font-weight: 700;
+}
+.sommaire button:active { transform: scale(.95); }
+/* Les blocs ne se cachent pas sous le haut de l'écran quand on y saute */
+#plus .bloc { scroll-margin-top: 12px; }
+
+/* Carte-lien (Lofi Studio) : icône, texte, flèche sur une ligne */
+.carte-lien {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px;
+  border-radius: var(--rayon);
+  background: linear-gradient(140deg, #2b2340, var(--noir-2));
+  border: 1px solid var(--ligne);
+}
+.carte-lien-icone { font-size: 30px; }
+.carte-lien strong { display: block; margin-bottom: 4px; }
+.carte-lien small { color: var(--texte-doux); font-size: 13px; line-height: 1.4; }
+.carte-lien-fleche { margin-left: auto; font-size: 20px; color: var(--creme); }
+
+/* Droits d'auteur : des <details> qui s'ouvrent au toucher (sans JS) */
+.droits { display: grid; gap: 8px; }
+.droits details {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--noir-2);
+  border: 1px solid var(--ligne);
+}
+.droits summary { font-weight: 800; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+.droits summary::-webkit-details-marker { display: none; }
+.droits summary::after { content: "+"; color: var(--creme); transition: transform .2s; }
+.droits details[open] summary::after { transform: rotate(45deg); }
+.droits p { margin-top: 10px; color: var(--texte-doux); font-size: 14px; line-height: 1.5; }
+.lien-fleche { display: inline-block; margin: 10px 14px 0 0; color: var(--creme); font-weight: 800; font-size: 14px; }
+
+
+/* ==========================================================================
+   8. ÉCRAN BOUTIQUE — même thème sombre que le reste de l'app
+   Fond noir, cartes --noir-2, accent crème ; le rouge reste pour les
+   étiquettes ("Précommande") et le cœur des favoris.
+   ========================================================================== */
+
+/* ---- FILTRES EN CSS PUR ---- */
+.filtres { display: flex; gap: 8px; overflow-x: auto; margin: 6px -18px 16px; padding: 0 18px; scrollbar-width: none; }
+.filtres input { position: absolute; opacity: 0; pointer-events: none; }
+.filtres label {
+  flex: none;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--noir-2);
+  border: 1px solid var(--ligne);
+  font-weight: 700; font-size: 14px;
+  cursor: pointer;
+}
+/* "+" = l'élément juste après. Donc : le label juste après la case cochée */
+.filtres input:checked + label { background: var(--creme); color: var(--noir); border-color: var(--creme); }
+.filtres input:focus-visible + label { outline: 2px solid var(--creme); outline-offset: 2px; }
+
+/* Si "Vinyles" est coché, on cache tout produit dont data-cat n'est PAS "vinyles". Etc. */
+#boutique:has(#f-vinyles:checked)   .produit:not([data-cat="vinyles"])   { display: none; }
+#boutique:has(#f-vetements:checked) .produit:not([data-cat="vetements"]) { display: none; }
+#boutique:has(#f-peluches:checked)  .produit:not([data-cat="peluches"])  { display: none; }
+#boutique:has(#f-accessoires:checked) .produit:not([data-cat="accessoires"]) { display: none; }
+
+/* Grille de produits sur 2 colonnes */
+.grille-produits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.produit {
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 10px;
+  border-radius: var(--rayon);
+  background: var(--noir-2);
+  border: 1px solid var(--ligne);
+  animation: apparition .3s var(--douceur);
+}
+/* Les photos des produits ont un fond transparent : on leur donne un fond
+   crème très doux, comme une vitrine éclairée, pour bien les voir */
+.produit img {
+  aspect-ratio: 1; width: 100%; object-fit: contain;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 40%, #3a332c, var(--noir-3) 75%);
+}
+.produit h3 { font-size: 13.5px; line-height: 1.25; margin: 8px 0 4px; flex: 1; }
+.prix { font-weight: 800; margin-bottom: 8px; color: var(--creme); }
+.etiquette {
+  position: absolute; top: 16px; left: 16px;
+  padding: 3px 8px; border-radius: 6px;
+  background: var(--rouge); color: #fff;
+  font-size: 10.5px; font-weight: 800;
+}
+.bouton-ajout {
+  padding: 10px; border-radius: 12px;
+  background: var(--creme); color: var(--noir);
+  font-weight: 800; font-size: 13px;
+  transition: transform .15s var(--douceur), background .2s, color .2s;
+}
+.bouton-ajout:active { transform: scale(.95); }
+.bouton-ajout.ajoute { background: var(--vert); color: #fff; } /* classe posée une seconde par le JS */
+
+/* ---- FAVORI EN CSS PUR : une checkbox cachée, le cœur change de couleur ---- */
+.favori {
+  position: absolute; top: 14px; right: 14px; z-index: 1;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(12, 11, 11, .7);
+  border: 1px solid var(--ligne);
+  cursor: pointer;
+}
+.favori input { position: absolute; opacity: 0; }
+.favori span { color: rgba(255, 255, 255, .45); font-size: 16px; transition: color .2s, transform .2s var(--douceur); }
+.favori input:checked + span { color: #ff6b5e; transform: scale(1.2); }
+.favori:has(input:focus-visible) { outline: 2px solid var(--creme); }
+
+/* Les deux boutons ronds de l'en-tête de la Boutique (favoris + panier) */
+.entete-boutons { display: flex; gap: 10px; }
+.entete-boutons [data-ouvrir-favoris] { color: #ff6b5e; font-size: 17px; }
+
+/* ---- MODALE "MES FAVORIS" (réutilise la modale du panier) ---- */
+.favori-actions { display: flex; align-items: center; gap: 6px; }
+.favori-actions .bouton-ajout { padding: 8px 12px; font-size: 12px; margin: 0; width: auto; }
+.favori-retirer {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--noir-3); border: 1px solid var(--ligne);
+  color: #ff6b5e; font: inherit; font-size: 15px; cursor: pointer;
+  transition: transform .15s var(--douceur);
+}
+.favori-retirer:active { transform: scale(.88); }
+
+/* Le total : même dégradé vert que le lecteur du Bureau Lofi.
+   C'est un <button> : un appui ouvre la modale du panier. */
+.panier-total {
+  width: 100%;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 18px; padding: 16px 18px;
+  border-radius: var(--rayon);
+  background: linear-gradient(140deg, #1d3b2e, var(--noir-2));
+  border: 1px solid var(--ligne);
+}
+.panier-total strong { font-size: 20px; color: var(--creme); }
+.panier-total small { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--texte-doux); }
+.bouton-rond { font: inherit; color: inherit; cursor: pointer; }
+
+/* ---- LA MODALE DU PANIER ----
+   Un panneau ("bottom sheet") qui glisse du bas, sur un fond flouté.
+   Fermée : invisible et intouchable. Ouverte (classe .ouverte, posée par le JS) :
+   le fond apparaît en fondu, le panneau monte. */
+.modale-panier {
+  position: absolute; inset: 0;
+  z-index: 60;                              /* au-dessus des onglets et du mini-lecteur */
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s .45s;           /* se cache APRÈS l'animation de fermeture */
+}
+.modale-panier.ouverte { visibility: visible; pointer-events: auto; transition: none; }
+
+.modale-fond {
+  position: absolute; inset: 0;
+  background: rgba(6, 6, 10, .55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.ouverte .modale-fond { opacity: 1; }
+
+.modale-feuille {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  max-height: 84%;
+  display: flex; flex-direction: column;
+  padding: 10px 20px calc(20px + var(--safe-bas));
+  border-radius: 28px 28px 0 0;
+  /* le vert du lecteur en haut, qui se fond dans le noir des cartes */
+  background: linear-gradient(180deg, #1d3b2e, var(--noir-2) 170px);
+  border: 1px solid var(--ligne); border-bottom: 0;
+  box-shadow: 0 -24px 60px rgba(0, 0, 0, .5);
+  transform: translateY(105%);
+  transition: transform .45s cubic-bezier(.32, .72, 0, 1);   /* départ vif, arrivée douce */
+  outline: none;
+}
+.ouverte .modale-feuille { transform: none; }
+
+.modale-poignee {
+  align-self: center;
+  width: 40px; height: 5px; border-radius: 3px;
+  background: rgba(255, 255, 255, .25);
+  margin-bottom: 14px;
+}
+.modale-entete { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.modale-sur { font-size: 12px; font-weight: 700; color: var(--texte-doux); }
+.modale-entete h2 { font-family: var(--police-titre); font-size: 30px; line-height: 1.1; color: var(--creme); }
+.modale-fermer {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, .08); border: 1px solid var(--ligne);
+  color: var(--texte); font: inherit; font-size: 15px; cursor: pointer;
+  transition: background .2s;
+}
+.modale-fermer:hover { background: rgba(255, 255, 255, .16); }
+
+/* La liste défile si elle est longue ; le total reste en bas */
+.modale-liste {
+  list-style: none; margin: 0; padding: 0;
+  overflow-y: auto; min-height: 0; flex: 1;
+  display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: none;
+}
+.article-panier {
+  display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 12px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid var(--ligne);
+}
+.article-panier img {
+  width: 62px; height: 62px; object-fit: contain;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 40%, #3a3330, #1f1b1b);
+}
+.article-infos { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.article-infos strong { font-size: 14px; line-height: 1.25; }
+.article-infos span { font-size: 14px; font-weight: 800; color: var(--creme); }
+
+/* Sélecteur de quantité en forme de pilule : − 1 + */
+.quantite {
+  display: flex; align-items: center;
+  border-radius: 999px;
+  background: var(--noir-3); border: 1px solid var(--ligne);
+}
+.quantite button {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: none; border: 0; color: var(--texte);
+  font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.quantite button:hover { color: var(--creme); }
+.quantite output { min-width: 16px; text-align: center; font-size: 14px; font-weight: 800; }
+
+.modale-pied { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--ligne); }
+.modale-ligne { display: flex; justify-content: space-between; font-size: 14px; color: var(--texte-doux); margin-bottom: 6px; }
+.modale-ligne span:last-child { color: var(--texte); font-weight: 700; }
+.modale-offert { color: #7fd6a4 !important; }
+.bouton-commander { width: 100%; justify-content: center; margin-top: 10px; padding: 16px; font-size: 16px; border: 0; cursor: pointer; }
+.modale-note { margin-top: 8px; text-align: center; font-size: 11px; color: var(--texte-doux); }
+
+/* Panier vide : un message à la place de la liste et du total */
+.modale-vide { display: none; text-align: center; padding: 12px 10px 8px; }
+.modale-vide-icone { display: block; font-size: 42px; margin-bottom: 8px; }
+.modale-vide strong { display: block; font-family: var(--police-titre); font-size: 22px; color: var(--creme); }
+.modale-vide p { margin: 6px 0 18px; font-size: 14px; color: var(--texte-doux); }
+.modale-vide .bouton { border: 0; cursor: pointer; }
+.modale-panier.vide .modale-vide { display: block; }
+.modale-panier.vide .modale-liste,
+.modale-panier.vide .modale-pied { display: none; }
+
+
+/* ==========================================================================
+   9. FORMULAIRE DE CONTACT (dans l'écran Plus)
+   ========================================================================== */
+.formulaire { display: grid; gap: 14px; margin-top: 8px; }
+.formulaire label { display: grid; gap: 6px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
+.formulaire input, .formulaire select, .formulaire textarea {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--noir-2);
+  border: 1px solid var(--ligne);
+  font-size: 16px;                       /* 16px minimum : évite le zoom auto sur iPhone */
+  font-weight: 400; text-transform: none; letter-spacing: 0;
+  transition: border-color .2s;
+}
+.formulaire textarea { resize: vertical; }
+.formulaire :focus { border-color: var(--creme); outline: none; }
+/* :user-invalid = champ incorrect, mais seulement APRÈS que l'utilisateur l'a modifié
+   (contrairement à :invalid qui serait rouge dès l'ouverture de la page) */
+.formulaire :user-invalid { border-color: #ff6b5e; }
+.formulaire .bouton { justify-content: center; margin-top: 4px; }
+
+.reseaux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.reseaux a {
+  position: relative;
+  overflow: hidden;                     /* le grand logo ne déborde pas de la pastille */
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px; border-radius: 14px;
+  background: var(--noir-2); border: 1px solid var(--ligne);
+  font-weight: 800;
+  transition: background .25s, border-color .2s, transform .15s var(--douceur);
+}
+.reseaux a:hover { background: var(--noir-3); }
+.reseaux .logo { width: 20px; height: 20px; flex: none; }
+.reseaux .logo, .reseaux span { transition: opacity .2s, transform .25s var(--douceur); }
+
+/* Le grand logo : caché et un peu plus petit au repos… */
+.reseaux .logo-grand {
+  position: absolute; inset: 0; margin: auto;
+  width: 34px; height: 34px;
+  color: #fff;
+  opacity: 0;
+  transform: scale(.4);
+  transition: opacity .2s, transform .3s var(--douceur);
+  pointer-events: none;
+}
+/* …et PENDANT l'appui (:active), il remplit la pastille aux couleurs du réseau,
+   le nom et le petit logo s'effacent. On relâche → tout revient. */
+.reseaux a:active { background: var(--marque); border-color: var(--marque); transform: scale(.97); }
+.reseaux a:active .logo, .reseaux a:active span { opacity: 0; transform: scale(.6); }
+.reseaux a:active .logo-grand { opacity: 1; transform: scale(1); }
+
+/* ---- SURVOL DES PASTILLES À LA SOURIS ----
+   @media (hover: hover) = seulement sur les appareils qui ont une souris :
+   sur téléphone, le "survol" resterait bloqué après un appui.
+   La bordure s'éclaire en crème. */
+@media (hover: hover) {
+  .compteur, .choix-mode label, .pomo-bouton, .sommaire button,
+  .puces label, .reseaux a, .carte-lien, .droits details, .liste-stations button,
+  .bouton-rond, .lecteur, .chat-form input, .formulaire input, .formulaire select, .formulaire textarea {
+    transition: border-color .2s, background .2s, color .2s, transform .15s var(--douceur);
+  }
+  .compteur:hover, .choix-mode label:hover, .pomo-bouton:hover,
+  .sommaire button:hover, .reseaux a:hover, .carte-lien:hover, .droits details:hover,
+  .bouton-rond:hover { border-color: var(--creme); }
+  .filtres label:hover, .bouton-ajout:hover, .produit:hover, .deroulant:hover, .choix-live summary:hover, .panier-total:hover { border-color: var(--creme); }
+  .bouton-ajout { border: 1px solid transparent; }
+  /* Les miniatures des lives : un contour crème léger au survol */
+  .carte-station:hover img { outline-color: rgba(247, 236, 212, .55); }
+  .carte-station.active:hover img { outline-color: var(--creme); }
+}
+
+
+/* ==========================================================================
+   10. MINI-LECTEUR, BARRE D'ONGLETS, TOAST
+   ========================================================================== */
+
+/* Le mini-lecteur est caché par défaut… */
+.mini-lecteur {
+  position: absolute; left: 12px; right: 12px;
+  bottom: calc(var(--hauteur-onglets) + 24px + var(--safe-bas));
+  z-index: 9;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(30, 26, 26, .94);
+  backdrop-filter: blur(14px);           /* floute ce qu'il y a derrière (effet verre) */
+  border: 1px solid var(--ligne);
+  transform: translateY(20px);
+  opacity: 0;
+  pointer-events: none;                  /* invisible = pas cliquable */
+  transition: opacity .3s, transform .3s var(--douceur);
+}
+/* …et visible quand la radio a été lancée, SAUF sur le Bureau Lofi (qui a déjà son lecteur) */
+body.radio-lancee .mini-lecteur { opacity: 1; transform: none; pointer-events: auto; }
+body:has(#bureau:target) .mini-lecteur { opacity: 0; pointer-events: none; }
+
+.mini-lecteur img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.mini-texte { flex: 1; min-width: 0; display: grid; font-size: 13px; }
+.mini-texte strong, .mini-texte small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-texte small { color: var(--texte-doux); }
+.mini-lecteur .bouton-play { width: 42px; height: 42px; font-size: 14px; }
+
+/* Barre d'onglets flottante en bas */
+.onglets {
+  position: absolute; left: 12px; right: 12px;
+  bottom: calc(14px + var(--safe-bas));
+  z-index: 10;
+  height: var(--hauteur-onglets);
+  /* 5 colonnes de même largeur : les onglets sont espacés régulièrement,
+     même si "Bureau Lofi" est plus long que "Plus" */
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  justify-items: center; align-items: center;
+  padding: 0 4px;
+  border-radius: 24px;
+  background: rgba(18, 16, 16, .9);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+.onglets a {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: 100%;
+  font-size: 10px;
+  white-space: nowrap; font-weight: 700;
+  color: rgba(255, 255, 255, .5);
+  transition: color .2s;
+}
+.onglets span {
+  width: 46px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 15px;
+  font-size: 18px;
+  filter: grayscale(1);                  /* emoji en gris quand l'onglet est inactif */
+  transition: background .2s, filter .2s;
+}
+
+/* ONGLET ACTIF SANS JS :
+   "si le body contient #bureau ciblé, alors l'onglet bureau est en surbrillance".
+   Une ligne par écran. La dernière gère l'arrivée sans # (= accueil). */
+body:has(#accueil:target)  [data-onglet="accueil"],
+body:has(#bureau:target)   [data-onglet="bureau"],
+body:has(#boutique:target) [data-onglet="boutique"],
+body:has(#profil:target)   [data-onglet="profil"],
+body:has(#plus:target)     [data-onglet="plus"],
+body:not(:has(.ecran:target)) [data-onglet="accueil"] { color: var(--creme); }
+
+body:has(#accueil:target)  [data-onglet="accueil"] span,
+body:has(#bureau:target)   [data-onglet="bureau"] span,
+body:has(#boutique:target) [data-onglet="boutique"] span,
+body:has(#profil:target)   [data-onglet="profil"] span,
+body:has(#plus:target)     [data-onglet="plus"] span,
+body:not(:has(.ecran:target)) [data-onglet="accueil"] span { background: rgba(247, 236, 212, .14); filter: none; }
+
+
+/* ---- ONGLET "PROFIL" : connecté, l'emoji 👤 laisse la place à la mini-bulle
+   du personnage choisi (même dessin que la grande bulle, en 26 px) ---- */
+.onglets .avatar-onglet { display: none; width: 26px; height: 26px; cursor: inherit; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .35); opacity: .75; transition: opacity .2s, box-shadow .2s; }
+body.connecte .onglets .avatar-onglet { display: block; }
+body.connecte .emoji-profil { display: none; }
+.emoji-profil { font-style: normal; }
+/* la photo reste en couleur (pas de gris comme les emojis), et s'allume quand l'onglet est actif */
+body.connecte [data-onglet="profil"] span { filter: none; }
+body.connecte:has(#profil:target) .onglets .avatar-onglet { opacity: 1; box-shadow: 0 0 0 2px var(--creme); }
+/* ==========================================================================
+   MON PROFIL
+   La classe "connecte" sur <body> (posée par le JS) choisit l'état affiché.
+   ========================================================================== */
+.profil-connecte { display: none; }
+body.connecte .profil-invite { display: none; }
+body.connecte .profil-connecte { display: block; }
+
+/* -- Pas connecté -- */
+.profil-accroche {
+  margin-top: 8px; padding: 22px 18px;
+  border-radius: 24px;
+  text-align: center;
+  background: linear-gradient(160deg, #1d3b2e, var(--noir-2) 75%);
+  border: 1px solid var(--ligne);
+}
+.profil-accroche-icone { font-size: 38px; }
+.profil-accroche h2 { font-family: var(--police-titre); font-weight: 400; font-size: 24px; color: var(--creme); margin-top: 6px; }
+.profil-accroche p { margin-top: 6px; font-size: 14px; color: var(--texte-doux); }
+
+.connexion-sociale { display: grid; gap: 10px; margin-top: 18px; }
+.bouton-social {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 50px; border-radius: 999px;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform .15s var(--douceur), filter .2s;
+}
+.bouton-social svg { width: 20px; height: 20px; flex: none; }
+.bouton-social.google { background: #fff; color: #1f1f1f; }
+.bouton-social.facebook { background: #1877f2; color: #fff; }
+.bouton-social:active { transform: scale(.97); }
+@media (hover: hover) { .bouton-social:hover { filter: brightness(1.08); } }
+
+/* "── ou avec ton e-mail ──" : 2 traits de chaque côté du texte */
+.separateur {
+  display: flex; align-items: center; gap: 10px;
+  margin: 22px 0 6px;
+  font-size: 12px; font-weight: 700; color: var(--texte-doux);
+}
+.separateur::before, .separateur::after { content: ""; flex: 1; height: 1px; background: var(--ligne); }
+
+.lien-mode {
+  background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: 14px; color: var(--texte-doux);
+}
+.lien-mode b { color: var(--creme); }
+.profil-demo { text-align: center; margin-top: 10px; }
+
+/* -- Connecté -- */
+.carte-profil {
+  margin-top: 8px; padding: 18px;
+  border-radius: 24px;
+  background: linear-gradient(140deg, #1d3b2e, var(--noir-2));
+  border: 1px solid var(--ligne);
+}
+/* La bulle du personnage : la tête est une image de fond, zoomée par le JS */
+.avatar {
+  position: relative;
+  flex: none;
+  width: 66px; height: 66px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--noir-3) no-repeat;
+  border: 0; padding: 0; cursor: pointer;
+  box-shadow: 0 0 0 3px var(--creme), 0 0 0 7px rgba(247, 236, 212, .15);
+}
+/* Le petit crayon en bas à droite : on peut changer de personnage */
+.avatar-crayon {
+  position: absolute; right: -4px; bottom: -4px;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--creme); font-size: 11px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+}
+.perso-nom { color: var(--creme) !important; font-weight: 700; }
+
+/* La grille des 12 choix (Auto + 11 personnages) : 3 lignes de 4 */
+.grille-persos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; margin-top: 12px; }
+.choix-perso {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; color: var(--texte-doux);
+}
+.choix-perso .avatar { width: 56px; height: 56px; box-shadow: 0 0 0 2px var(--ligne); transition: box-shadow .2s, transform .15s var(--douceur); }
+.choix-perso .avatar-auto { font-size: 22px; background: linear-gradient(140deg, #1d3b2e, var(--noir-3)); }
+.choix-perso small { font-size: 10.5px; font-weight: 700; line-height: 1.2; text-align: center; }
+.choix-perso:active .avatar { transform: scale(.94); }
+/* Le personnage choisi : anneau crème et nom en crème */
+.choix-perso[aria-pressed="true"] .avatar { box-shadow: 0 0 0 3px var(--creme); }
+.choix-perso[aria-pressed="true"] small { color: var(--creme); }
+@media (hover: hover) { .choix-perso:hover .avatar { box-shadow: 0 0 0 2px var(--creme); } }
+.carte-profil-texte { min-width: 0; }
+.carte-profil h2 {
+  font-family: var(--police-titre); font-weight: 400; font-size: 24px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.carte-profil p { font-size: 13px; color: var(--texte-doux); margin-top: 2px; }
+.carte-profil-haut { display: flex; align-items: center; gap: 16px; }
+.carte-profil .avatar { cursor: default; }
+.bouton-modifier {
+  width: 100%; justify-content: center; margin-top: 16px;
+  border: 0; cursor: pointer;
+}
+
+/* ---- MES STATIONS : une ligne par live (vignette, nom, écoute, Pomodoro, barre) ---- */
+.liste-stations-profil { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.station-profil {
+  display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 12px;
+  padding: 10px; border-radius: 14px; background: var(--noir-3);
+}
+.station-profil img { width: 64px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+.station-infos { min-width: 0; display: grid; gap: 3px; }
+.station-infos strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.station-infos span { font-size: 12px; color: var(--texte-doux); font-weight: 600; }
+/* La barre : sa largeur = --part (la part de ce live, écrite par le JS) */
+.station-barre { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 3px; }
+.station-barre::before { content: ""; display: block; height: 100%; width: calc(var(--part) * 100%); background: var(--creme); border-radius: 2px; }
+
+/* ---- MODALE "MODIFIER MON PROFIL" (réutilise .modale-panier / .modale-feuille) ---- */
+.form-profil { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.modale-corps { overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: none; padding-bottom: 4px; }
+.apercu-profil {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px; border-radius: 18px;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--ligne);
+}
+.apercu-profil strong { display: block; font-family: var(--police-titre); font-weight: 400; font-size: 20px; }
+.apercu-profil small { font-size: 13px; color: var(--creme); font-weight: 700; }
+.champ-modale {
+  display: grid; gap: 6px; margin-top: 16px;
+  font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px;
+}
+.champ-modale input {
+  width: 100%; padding: 14px; border-radius: 12px;
+  background: var(--noir-3); border: 1px solid var(--ligne);
+  font-size: 16px; text-transform: none; letter-spacing: 0;
+}
+.champ-modale input:focus { outline: none; border-color: var(--creme); }
+.modale-profil .grille-persos { margin-top: 4px; }
+.modale-profil .modale-pied { display: grid; gap: 4px; }
+
+/* ---- AMBIANCE "LOFI GIRL" POUR LA MODALE DU PROFIL ----
+   Une chambre la nuit : ciel bleu nuit étoilé (petits points en
+   radial-gradient), lumière orangée de la lampe de bureau en haut à droite,
+   une carte crème façon étiquette de cassette, des accents ambrés. */
+.modale-profil {
+  --ambre: #f0b46a;
+  --nuit: #1a2342;
+}
+.modale-profil .modale-feuille {
+  background:
+    /* étoiles */
+    radial-gradient(1.5px 1.5px at 12% 6%, rgba(255, 255, 255, .8), transparent),
+    radial-gradient(1px 1px at 28% 13%, rgba(255, 255, 255, .6), transparent),
+    radial-gradient(1.5px 1.5px at 47% 4%, rgba(255, 255, 255, .7), transparent),
+    radial-gradient(1px 1px at 63% 11%, rgba(255, 255, 255, .5), transparent),
+    radial-gradient(1px 1px at 8% 19%, rgba(255, 255, 255, .45), transparent),
+    radial-gradient(1.5px 1.5px at 38% 21%, rgba(255, 255, 255, .4), transparent),
+    /* la lampe de bureau */
+    radial-gradient(circle at 92% 2%, rgba(240, 180, 106, .38), transparent 42%),
+    /* le ciel de nuit qui descend vers le noir de la chambre */
+    linear-gradient(180deg, var(--nuit) 0%, #241f38 38%, #15121a 100%);
+  border-color: rgba(240, 180, 106, .18);
+}
+.modale-profil .modale-poignee { background: rgba(247, 236, 212, .35); }
+.modale-profil .modale-sur { color: var(--ambre); letter-spacing: .3px; }
+.modale-profil .modale-entete h2 { text-shadow: 0 0 18px rgba(240, 180, 106, .45); }
+.modale-profil .modale-fermer { background: rgba(255, 255, 255, .08); }
+
+/* L'aperçu : une étiquette crème bien droite, comme collée sur une cassette */
+.modale-profil .apercu-profil {
+  position: relative;
+  margin: 2px 4px 4px;
+  background: var(--creme); color: var(--noir);
+  border: 0; border-radius: 16px;
+  outline: 1.5px dashed rgba(12, 11, 11, .18); outline-offset: -7px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .4), 0 0 0 1px rgba(240, 180, 106, .3);
+}
+.modale-profil .apercu-profil small { color: #9a5b22; }
+.modale-profil .apercu-profil .avatar { box-shadow: 0 0 0 3px var(--ambre); }
+.modale-profil .apercu-profil::after {
+  content: "♪ ♫";
+  position: absolute; right: 16px; top: 10px;
+  font-size: 15px; color: rgba(154, 91, 34, .55);
+}
+
+.modale-profil .champ-modale { color: #f3d9b1; }
+.modale-profil .champ-modale input {
+  background: rgba(10, 12, 28, .55);
+  border-color: rgba(247, 236, 212, .14);
+}
+.modale-profil .champ-modale input:focus { border-color: var(--ambre); box-shadow: 0 0 0 3px rgba(240, 180, 106, .18); }
+
+/* Le personnage choisi : anneau ambré qui "s'allume" comme la lampe */
+.modale-profil .choix-perso[aria-pressed="true"] .avatar { box-shadow: 0 0 0 3px var(--ambre), 0 0 16px rgba(240, 180, 106, .55); }
+.modale-profil .choix-perso[aria-pressed="true"] small { color: var(--ambre); }
+.modale-profil .modale-pied { border-top-color: rgba(240, 180, 106, .22); }
+.modale-profil .bouton-commander {
+  background: linear-gradient(180deg, var(--creme), #f2cf98);
+  box-shadow: 0 8px 22px rgba(240, 180, 106, .28);
+}
+
+/* ---- OVERLAY "PROFIL MODIFIÉ" ----
+   Une carte au centre sur un fond flouté. Le JS ajoute .visible 2 secondes. */
+.overlay-succes {
+  position: absolute; inset: 0; z-index: 70;
+  display: grid; place-items: center;
+  background: rgba(6, 6, 10, .55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .3s ease, visibility 0s .3s;
+}
+.overlay-succes.visible { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+.overlay-carte {
+  width: min(78%, 280px);
+  padding: 26px 20px 22px;
+  border-radius: 28px; text-align: center;
+  background: radial-gradient(1.5px 1.5px at 18% 14%, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 78% 22%, rgba(255,255,255,.5), transparent), radial-gradient(circle at 88% 0%, rgba(240,180,106,.35), transparent 50%), linear-gradient(180deg, #1a2342, #15121a);   /* même nuit étoilée que la modale */
+  border: 1px solid rgba(240, 180, 106, .22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  transform: scale(.85);
+  transition: transform .45s cubic-bezier(.34, 1.56, .64, 1);   /* petit rebond */
+}
+.overlay-succes.visible .overlay-carte { transform: none; }
+.overlay-check {
+  width: 64px; height: 64px; margin: 0 auto 12px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--creme); color: var(--noir);
+  font-size: 32px; font-weight: 900;
+  box-shadow: 0 0 0 8px rgba(247, 236, 212, .15);
+}
+.overlay-carte strong { display: block; font-family: var(--police-titre); font-weight: 400; font-size: 26px; color: var(--creme); }
+.overlay-carte p { margin-top: 6px; font-size: 14px; color: var(--texte-doux); }
+.bouton-deconnexion {
+  width: 100%; justify-content: center; margin-top: 16px;
+  background: transparent; color: #ff8a80; cursor: pointer;
+  border: 1px solid rgba(255, 107, 94, .45);
+}
+@media (hover: hover) { .bouton-deconnexion:hover { background: rgba(255, 107, 94, .1); } }
+
+/* Toast : petite bulle de message en haut */
+.toast {
+  position: absolute; top: calc(16px + var(--safe-haut)); left: 50%;
+  z-index: 20;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--creme); color: var(--noir);
+  font-weight: 800; font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+  transform: translate(-50%, -150%);     /* caché au-dessus de l'écran */
+  opacity: 0;
+  transition: transform .4s var(--douceur), opacity .3s;
+  white-space: nowrap;
+}
+.toast.visible { transform: translate(-50%, 0); opacity: 1; }
+
+
+/* ==========================================================================
+   11. ACCESSIBILITÉ
+   Certaines personnes règlent leur système pour réduire les animations
+   (mal des transports, épilepsie…). On respecte ce réglage.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

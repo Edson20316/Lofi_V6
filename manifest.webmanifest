@@ -1,0 +1,17 @@
+{
+  "name": "Lofi Girl — app fictive",
+  "short_name": "Lofi Girl",
+  "description": "Application fictive inspirée de l’univers Lofi Girl (projet pédagogique).",
+  "lang": "fr",
+  "start_url": "./index.html#/accueil",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0b0b",
+  "theme_color": "#0c0b0b",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
